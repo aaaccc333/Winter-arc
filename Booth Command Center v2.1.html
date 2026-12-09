@@ -1,0 +1,2369 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Booth Command Center v2.1 — Tournament HQ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Cinzel, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Cinzel', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            obsidian: '#0b0c0f',
+            surface: '#121418',
+            surface2: '#17191f',
+            gold: '#d4b46a',
+            goldBright: '#e5c67a',
+            silver: '#9cb2c9',
+            silverBright: '#cbd5e1',
+            ice: '#7dd3fc'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg: #0b0c0f;
+      --surface: #121418;
+      --surface2: #17191f;
+      --border: rgba(200, 169, 106, 0.26);
+      --border-strong: rgba(200, 169, 106, 0.52);
+      --gold: #d4b46a;
+      --gold-bright: #e5c67a;
+      --silver: #9cb2c9;
+    }
+    body {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% 0%, rgba(200, 169, 106, 0.07), transparent 65%),
+        radial-gradient(circle at 15% 85%, rgba(156, 178, 201, 0.04), transparent 55%);
+      color: #f1f3f5;
+      font-family: 'Inter', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    .font-rpg { font-family: 'Cinzel', Georgia, serif; letter-spacing: 0.04em; }
+    .num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .rpg-header {
+      background: rgba(11, 12, 15, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .rpg-card {
+      background: linear-gradient(180deg, rgba(23, 25, 31, 0.96) 0%, rgba(16, 18, 23, 0.98) 100%);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.75);
+    }
+    /* Ornate Bronze Corner Flourishes for Main VS Status Sheet */
+    .ornate-frame {
+      position: relative;
+      border: 1px solid rgba(200, 169, 106, 0.38);
+      background: linear-gradient(180deg, rgba(21, 23, 29, 0.97) 0%, rgba(13, 14, 18, 0.99) 100%);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.55), 0 12px 36px -14px rgba(0, 0, 0, 0.85);
+    }
+    .ornate-frame::before, .ornate-frame::after {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: rgba(212, 180, 106, 0.75);
+      pointer-events: none;
+    }
+    .ornate-frame::before { top: -1px; left: -1px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 6px; }
+    .ornate-frame::after { top: -1px; right: -1px; border-top: 2px solid; border-right: 2px solid; border-top-right-radius: 6px; }
+    .ornate-corners-bottom { position: relative; }
+    .ornate-corners-bottom::before, .ornate-corners-bottom::after {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: rgba(212, 180, 106, 0.75);
+      pointer-events: none;
+    }
+    .ornate-corners-bottom::before { bottom: -1px; left: -1px; border-bottom: 2px solid; border-left: 2px solid; border-bottom-left-radius: 6px; }
+    .ornate-corners-bottom::after { bottom: -1px; right: -1px; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: 6px; }
+
+    .nav-btn {
+      border: 1px solid rgba(200, 169, 106, 0.16);
+      background: rgba(18, 20, 24, 0.75);
+      color: #94a3b8;
+      transition: all 0.18s ease;
+    }
+    .nav-btn:hover { color: #f1f3f5; border-color: rgba(200, 169, 106, 0.4); }
+    .nav-active {
+      background: linear-gradient(180deg, rgba(212, 180, 106, 0.18), rgba(212, 180, 106, 0.06));
+      border-color: rgba(212, 180, 106, 0.65);
+      color: #e5c67a !important;
+      box-shadow: inset 0 -2px 0 rgba(229, 198, 122, 0.85);
+    }
+    .subtab-active {
+      background: rgba(212, 180, 106, 0.16) !important;
+      border-color: rgba(212, 180, 106, 0.6) !important;
+      color: #e5c67a !important;
+    }
+    .stat-row {
+      border-bottom: 1px solid rgba(200, 169, 106, 0.11);
+      transition: background 0.15s ease;
+    }
+    .stat-row:hover { background: rgba(200, 169, 106, 0.05); }
+    .rpg-slot {
+      width: 30px; height: 30px;
+      border: 1px solid rgba(200, 169, 106, 0.45);
+      background: linear-gradient(180deg, #1b1d24, #101217);
+      box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.65);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .rpg-slot:hover { transform: translateY(-1px); border-color: #e5c67a; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0c0f; }
+    ::-webkit-scrollbar-thumb { background: rgba(200, 169, 106, 0.3); border-radius: 999px; }
+    @keyframes slideIn { from { transform: translateX(110%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .toast-enter { animation: slideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  </style>
+</head>
+<body class="flex flex-col selection:bg-amber-500/25 selection:text-amber-100">
+
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="sticky top-0 z-40 rpg-header">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand -->
+      <div>
+        <h1 class="font-rpg text-sm sm:text-lg font-bold text-goldBright tracking-wider leading-tight">
+          BOOTH COMMAND CENTER <span class="text-xs font-sans font-semibold text-gold/70">v2.1</span>
+        </h1>
+        <p id="headerSubtitle" class="text-[11px] text-slate-400">Dual-Track Marathon · 1,034 Lectures · 2,172.18 Net Ceiling</p>
+      </div>
+
+      <!-- Compact Right Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2 relative">
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950/60 border border-emerald-500/35 text-[11px] font-medium text-emerald-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span id="saveText">Saved</span>
+        </div>
+
+        <button onclick="syncToGemini()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-950/50 border border-gold/45 text-goldBright hover:bg-amber-900/40 transition-all">
+          ⚡ Sync to Gemini
+        </button>
+
+        <div class="relative">
+          <button id="awayFreezeBtn" onclick="toggleAwayPopover()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-950/40 border border-sky-400/35 text-ice hover:bg-sky-900/40 transition-all">
+            ❄️ Away Freeze
+          </button>
+          <!-- Away Freeze Popover -->
+          <div id="awayPopover" class="hidden absolute right-0 mt-2 w-64 rpg-card rounded-xl p-3.5 z-50 space-y-2.5 border-gold/40">
+            <div class="text-[11px] font-rpg font-bold text-goldBright uppercase">Away Freeze Controls</div>
+            <p class="text-[10px] text-slate-400 leading-relaxed">Freezes 0.00 days so Daily Avg, 7D Avg & Active Rate don't drop while away.</p>
+            <label class="flex items-center justify-between p-2 rounded-lg bg-obsidian/80 border border-slate-800 cursor-pointer">
+              <span class="text-xs font-semibold text-goldBright">Team C Freeze</span>
+              <input id="popFreezeC" type="checkbox" onchange="togglePlayerFreeze('C', this.checked)" class="w-4 h-4 accent-sky-400" />
+            </label>
+            <label class="flex items-center justify-between p-2 rounded-lg bg-obsidian/80 border border-slate-800 cursor-pointer">
+              <span class="text-xs font-semibold text-silverBright">Team A Freeze</span>
+              <input id="popFreezeA" type="checkbox" onchange="togglePlayerFreeze('A', this.checked)" class="w-4 h-4 accent-sky-400" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Single-Row 6-Tab Navigation Bar -->
+    <nav class="max-w-[1440px] mx-auto px-3 sm:px-5 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <button onclick="switchTab('main')" data-tab="main" class="main-tab nav-btn nav-active whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold">Main Board</button>
+      <button onclick="switchTab('stats')" data-tab="stats" class="main-tab nav-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold">Stats & Graphs</button>
+      <button onclick="switchTab('milestones')" data-tab="milestones" class="main-tab nav-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold">Milestones & Vault</button>
+      <button onclick="switchTab('quests')" data-tab="quests" class="main-tab nav-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold">Quests</button>
+      <button onclick="switchTab('bets')" data-tab="bets" class="main-tab nav-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold">Booth & Bets</button>
+      <button onclick="switchTab('menu')" data-tab="menu" class="main-tab nav-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-bold tracking-widest ml-auto">⋯</button>
+    </nav>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-4">
+
+    <!-- ============================================================ -->
+    <!-- TAB 1: MAIN BOARD (HORIZONTAL TABLET COCKPIT)                -->
+    <!-- ============================================================ -->
+    <section id="tab-main" class="tab-panel">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- LEFT PANEL (~58% = 7/12): ORNATE VS STATUS SHEET -->
+        <div class="lg:col-span-7 ornate-frame rounded-xl overflow-hidden">
+          <div class="ornate-corners-bottom p-3.5 sm:p-5">
+            <!-- Title -->
+            <div class="text-center pb-3 mb-3 border-b border-gold/25">
+              <h2 id="vsSheetTitle" class="font-rpg text-sm sm:text-base font-bold text-goldBright tracking-widest">
+                VS STATUS SHEET · DAY 20
+              </h2>
+            </div>
+
+            <!-- Player Header Row -->
+            <div class="grid grid-cols-12 gap-2 items-center pb-3 mb-1 border-b border-gold/25">
+              <!-- Team C Header -->
+              <div class="col-span-5 space-y-1.5">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-goldBright text-sm">🛡️</span>
+                  <span class="font-rpg text-sm sm:text-base font-bold text-goldBright">TEAM C</span>
+                </div>
+                <button onclick="openStatusTagModal('C')" class="text-left inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-950/50 border border-gold/35 text-[10px] font-semibold text-goldBright hover:border-goldBright">
+                  <span id="teamCStatusTag">#1 Leader · On Fire</span>
+                </button>
+                <div class="space-y-0.5">
+                  <div class="w-full h-1.5 rounded-full bg-obsidian border border-gold/20 overflow-hidden">
+                    <div id="clubBarC" class="h-full bg-gradient-to-r from-amber-700 to-goldBright" style="width:65%"></div>
+                  </div>
+                  <div id="clubTextC" class="text-[10px] text-slate-400 num">1.54 pts → 285-Club</div>
+                </div>
+              </div>
+
+              <!-- Center Index -->
+              <div class="col-span-2 text-center">
+                <span class="font-rpg text-[10px] sm:text-xs font-semibold text-gold/75 tracking-widest uppercase">Status<br class="sm:hidden"/> Index</span>
+              </div>
+
+              <!-- Team A Header -->
+              <div class="col-span-5 space-y-1.5 text-right">
+                <div class="flex items-center justify-end gap-1.5">
+                  <span class="font-rpg text-sm sm:text-base font-bold text-silverBright">TEAM A</span>
+                  <span class="text-silver text-sm">⚔️</span>
+                </div>
+                <div class="flex justify-end">
+                  <button onclick="openStatusTagModal('A')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800/70 border border-silver/35 text-[10px] font-semibold text-silverBright hover:border-white">
+                    <span id="teamAStatusTag">#2 Challenger · Away Frozen</span>
+                  </button>
+                </div>
+                <div class="space-y-0.5">
+                  <div class="w-full h-1.5 rounded-full bg-obsidian border border-silver/20 overflow-hidden">
+                    <div id="clubBarA" class="h-full bg-gradient-to-r from-slate-500 to-silverBright ml-auto" style="width:50%"></div>
+                  </div>
+                  <div id="clubTextA" class="text-[10px] text-slate-400 num">2.50 pts → 240-Club</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 17 Stat Rows Container -->
+            <div id="vsStatusRows" class="divide-y divide-gold/10"></div>
+
+            <!-- Bottom RPG Status Effect Slots -->
+            <div class="pt-3 mt-2 border-t border-gold/20 flex items-center justify-between gap-2">
+              <div id="slotsTeamC" class="flex items-center gap-1.5"></div>
+              <div id="slotTooltip" class="text-[11px] text-goldBright/90 text-center truncate px-2 flex-1"></div>
+              <div id="slotsTeamA" class="flex items-center gap-1.5 justify-end"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL (~42% = 5/12): 3 STACKED VISUAL CARDS -->
+        <div class="lg:col-span-5 space-y-4">
+
+          <!-- 1. SYLLABUS MASTERY RADAR -->
+          <div class="rpg-card rounded-xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-rpg text-xs sm:text-sm font-bold text-goldBright tracking-wider">SYLLABUS MASTERY RADAR</h3>
+              <div class="flex items-center gap-3 text-[10px] text-slate-300">
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-goldBright"></span>Team C</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-silver"></span>Team A</span>
+              </div>
+            </div>
+            <div class="h-56 sm:h-60 relative">
+              <canvas id="chartRadar"></canvas>
+            </div>
+          </div>
+
+          <!-- 2. ACTIVE QUEST STRIP -->
+          <div onclick="switchTab('quests')" class="rpg-card rounded-xl p-3.5 cursor-pointer hover:border-gold/60 transition-all space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-rpg text-xs font-bold text-goldBright tracking-wider">ACTIVE QUEST</h3>
+              <span id="questStripTier" class="text-[11px] font-semibold text-slate-300">Awakening T8 ›</span>
+            </div>
+            <div id="questStripTitle" class="text-xs font-semibold text-white num">10-DAY TIER QUEST · Day 4/10 · 23.65 / 100.01 pts</div>
+            <div class="w-full h-2 rounded-full bg-obsidian border border-gold/25 overflow-hidden">
+              <div id="questStripBar" class="h-full bg-gradient-to-r from-amber-700 via-gold to-goldBright" style="width:24%"></div>
+            </div>
+          </div>
+
+          <!-- 3. COURSE % RACE TIMELINE + INTEGRATED 7D MOMENTUM BAR -->
+          <div class="rpg-card rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-rpg text-xs sm:text-sm font-bold text-goldBright tracking-wider">COURSE % RACE TIMELINE</h3>
+              <div id="raceEndpoints" class="flex items-center gap-2 text-[11px] num">
+                <span class="px-1.5 py-0.5 rounded bg-amber-950/60 border border-gold/40 text-goldBright font-bold">12.73%</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-silver/40 text-silverBright font-bold">10.93%</span>
+              </div>
+            </div>
+            <div class="h-36 sm:h-40 relative">
+              <canvas id="chartRaceMini"></canvas>
+            </div>
+            <!-- Integrated Unbroken 7D Momentum Bar (Toggles 7D <-> All-Time Share) -->
+            <div class="pt-2 border-t border-gold/15 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span id="momLeftLbl" class="font-semibold text-goldBright num">Team C · 100%</span>
+                <button onclick="toggleMomentumMode()" id="momModeBtn" class="font-rpg text-[10px] font-bold text-gold/85 hover:text-goldBright tracking-wider uppercase px-2 py-0.5 rounded border border-gold/25 bg-obsidian/70">
+                  7D MOMENTUM ⇄
+                </button>
+                <span id="momRightLbl" class="font-semibold text-silverBright num">0% · Team A</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden flex border border-gold/25">
+                <div id="momBarC" class="h-full bg-gradient-to-r from-amber-700 via-gold to-goldBright transition-all duration-300" style="width:100%"></div>
+                <div id="momBarA" class="h-full bg-gradient-to-r from-slate-400 to-silver transition-all duration-300" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: STATS & GRAPHS                                        -->
+    <!-- ============================================================ -->
+    <section id="tab-stats" class="tab-panel hidden space-y-4">
+      <div class="rpg-card rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="setStatsWindow(3)" data-win="3" class="win-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-gold/20 bg-obsidian text-slate-300">3D</button>
+          <button onclick="setStatsWindow(7)" data-win="7" class="win-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-gold/20 bg-obsidian text-slate-300">7D</button>
+          <button onclick="setStatsWindow(14)" data-win="14" class="win-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-gold/20 bg-obsidian text-slate-300">14D</button>
+          <button onclick="setStatsWindow(30)" data-win="30" class="win-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-gold/20 bg-obsidian text-slate-300">30D</button>
+          <button onclick="setStatsWindow(9999)" data-win="9999" class="win-btn subtab-active px-3 py-1.5 rounded-lg text-xs font-semibold border border-gold/20 bg-obsidian text-slate-300">All-Time</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-slate-400">Competitor:</span>
+          <select id="statsCompFilter" onchange="renderStatsTab()" class="bg-obsidian border border-gold/30 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-goldBright">
+            <option value="C">Team C</option>
+            <option value="A">Team A</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="statsKpiGrid" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rpg-card rounded-xl p-4">
+          <h3 class="font-rpg text-xs font-bold text-goldBright mb-3">DAILY OUTPUT STACKED (LEC · REV · SS)</h3>
+          <div class="h-60 relative"><canvas id="chartStatsStacked"></canvas></div>
+        </div>
+        <div class="rpg-card rounded-xl p-4">
+          <h3 class="font-rpg text-xs font-bold text-goldBright mb-3">CUMULATIVE TOTAL POINTS RACE</h3>
+          <div class="h-60 relative"><canvas id="chartStatsCum"></canvas></div>
+        </div>
+        <div class="rpg-card rounded-xl p-4">
+          <h3 class="font-rpg text-xs font-bold text-goldBright mb-3">PACE-TO-100% PROJECTION CURVE</h3>
+          <div class="h-60 relative"><canvas id="chartStatsPace"></canvas></div>
+        </div>
+        <div class="rpg-card rounded-xl p-4">
+          <h3 class="font-rpg text-xs font-bold text-goldBright mb-3">PARENT SUBJECT CONTRIBUTION</h3>
+          <div class="h-60 relative"><canvas id="chartStatsSub"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: MILESTONES, VAULT & HALL OF FAME                      -->
+    <!-- ============================================================ -->
+    <section id="tab-milestones" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="switchMsSub('vault')" data-ms="vault" class="ms-sub subtab-active px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-gold/25 bg-surface text-slate-300">📚 Subject & Unit Vault</button>
+        <button onclick="switchMsSub('timeline')" data-ms="timeline" class="ms-sub px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-gold/25 bg-surface text-slate-300">🎯 Club & % Milestones</button>
+        <button onclick="switchMsSub('hof')" data-ms="hof" class="ms-sub px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-gold/25 bg-surface text-slate-300">🏛️ Hall of Fame</button>
+      </div>
+
+      <!-- Vault -->
+      <div id="ms-vault" class="ms-panel space-y-4">
+        <div class="rpg-card rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div id="vaultPills" class="flex flex-wrap items-center gap-1.5"></div>
+          <button onclick="openAddUnitModal()" class="px-3 py-1.5 rounded-lg bg-amber-950/60 border border-gold/50 text-goldBright text-xs font-bold hover:bg-amber-900/50">+ Add Unit</button>
+        </div>
+        <div id="vaultContent" class="space-y-4"></div>
+      </div>
+
+      <!-- Milestones -->
+      <div id="ms-timeline" class="ms-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rpg-card rounded-xl p-4">
+          <h3 class="font-rpg text-xs font-bold text-goldBright mb-3">CLUB POINTS MILESTONES</h3>
+          <table class="w-full text-left text-xs">
+            <thead><tr class="border-b border-gold/20 text-slate-400 text-[10px] uppercase"><th class="py-2">Club</th><th class="py-2">Team C</th><th class="py-2">Team A</th></tr></thead>
+            <tbody id="msPtsBody" class="divide-y divide-gold/10 num"></tbody>
+          </table>
+        </div>
+        <div class="rpg-card rounded-xl p-4">
+          <h3 class="font-rpg text-xs font-bold text-goldBright mb-3">COURSE % MILESTONES (NET LEC)</h3>
+          <table class="w-full text-left text-xs">
+            <thead><tr class="border-b border-gold/20 text-slate-400 text-[10px] uppercase"><th class="py-2">Course %</th><th class="py-2">Team C</th><th class="py-2">Team A</th></tr></thead>
+            <tbody id="msPctBody" class="divide-y divide-gold/10 num"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Hall of Fame -->
+      <div id="ms-hof" class="ms-panel hidden space-y-4">
+        <div id="hofCards" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+        <div class="rpg-card rounded-xl p-4">
+          <h3 class="font-rpg text-xs font-bold text-goldBright mb-3">OFFICIAL RECORD-BREAKER FEED</h3>
+          <div id="hofFeed" class="space-y-2 text-xs max-h-64 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: QUESTS & MINI-GAMES                                   -->
+    <!-- ============================================================ -->
+    <section id="tab-quests" class="tab-panel hidden space-y-4">
+      <div class="rpg-card rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div id="questPills" class="flex flex-wrap items-center gap-1.5"></div>
+        <div class="flex items-center gap-2">
+          <button onclick="openQuestModal('edit')" class="px-3 py-1.5 rounded-lg bg-obsidian border border-gold/30 text-xs font-semibold text-slate-200 hover:border-gold">✏️ Edit Rules</button>
+          <button onclick="openQuestModal('new')" class="px-3 py-1.5 rounded-lg bg-amber-950/60 border border-gold/50 text-xs font-bold text-goldBright hover:bg-amber-900/50">+ New Quest</button>
+        </div>
+      </div>
+      <div id="questBody" class="space-y-4"></div>
+      <div class="rpg-card rounded-xl p-3.5">
+        <button onclick="document.getElementById('questArchiveList').classList.toggle('hidden')" class="w-full flex items-center justify-between text-xs font-semibold text-slate-300">
+          <span>📦 Archived Quests (<span id="questArchiveCount">0</span>)</span>
+          <span>▾</span>
+        </button>
+        <div id="questArchiveList" class="hidden mt-3 space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 5: BOOTH & BETS                                          -->
+    <!-- ============================================================ -->
+    <section id="tab-bets" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rpg-card rounded-xl p-4 flex items-center justify-between border-gold/40">
+          <div>
+            <div class="font-rpg text-xs font-bold text-goldBright">TEAM C BOOTH (VILLAIN SEAT)</div>
+            <div id="betCWL" class="text-3xl font-bold text-white num mt-1">9–5</div>
+          </div>
+          <div class="text-right num">
+            <div class="text-[10px] text-slate-400 uppercase">Units / ROI</div>
+            <div id="betCUnits" class="text-lg font-bold text-emerald-400">+0.00u</div>
+            <div id="betCRoi" class="text-[11px] text-slate-400">0.0% ROI</div>
+          </div>
+        </div>
+        <div class="rpg-card rounded-xl p-4 flex items-center justify-between border-silver/35">
+          <div>
+            <div class="font-rpg text-xs font-bold text-silverBright">TEAM A BOOTH (CHALLENGER SEAT)</div>
+            <div id="betAWL" class="text-3xl font-bold text-white num mt-1">6–8</div>
+          </div>
+          <div class="text-right num">
+            <div class="text-[10px] text-slate-400 uppercase">Units / ROI</div>
+            <div id="betAUnits" class="text-lg font-bold text-emerald-400">+0.00u</div>
+            <div id="betARoi" class="text-[11px] text-slate-400">0.0% ROI</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rpg-card rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-rpg text-xs font-bold text-goldBright">ACTIVE TICKETS & FUTURES</h3>
+          <span id="activeBetsCount" class="text-xs text-slate-400 num">4 Open</span>
+        </div>
+        <div id="activeBetsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 rpg-card rounded-xl p-4 space-y-2.5">
+          <h3 class="font-rpg text-xs font-bold text-goldBright">CUSTOM BET BUILDER</h3>
+          <input id="nbTitle" type="text" placeholder="Market Title (e.g. Day 5 O/U 7.33 pts)" class="w-full bg-obsidian border border-gold/25 rounded-lg px-3 py-2 text-xs text-white" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="nbCPick" type="text" placeholder="Team C Booth Pick" class="bg-obsidian border border-gold/25 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+            <input id="nbCOdds" type="number" step="0.01" placeholder="Odds (e.g. 1.47)" class="bg-obsidian border border-gold/25 rounded-lg px-2.5 py-1.5 text-xs text-white num" />
+            <input id="nbAPick" type="text" placeholder="Team A Booth Pick" class="bg-obsidian border border-gold/25 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+            <input id="nbAOdds" type="number" step="0.01" placeholder="Odds (e.g. 3.13)" class="bg-obsidian border border-gold/25 rounded-lg px-2.5 py-1.5 text-xs text-white num" />
+          </div>
+          <div class="flex gap-2">
+            <input id="nbStake" type="number" step="0.5" min="0.5" value="1" class="w-24 bg-obsidian border border-gold/25 rounded-lg px-2.5 py-1.5 text-xs text-white num" />
+            <button onclick="addBet()" class="flex-1 py-1.5 rounded-lg bg-amber-950/60 border border-gold/50 text-goldBright text-xs font-bold hover:bg-amber-900/50">🔒 Lock Ticket</button>
+          </div>
+        </div>
+        <div class="lg:col-span-7 rpg-card rounded-xl p-4">
+          <h3 class="font-rpg text-xs font-bold text-goldBright mb-2.5">SETTLED TICKETS</h3>
+          <div id="settledBetsList" class="space-y-2 max-h-56 overflow-y-auto text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 6: ⋯ (3-DOTS MENU TAB WITH 4 SUB-VIEWS)                  -->
+    <!-- ============================================================ -->
+    <section id="tab-menu" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="switchMenuSub('logger')" data-menu="logger" class="menu-sub subtab-active px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-gold/25 bg-surface text-slate-300">➕ Daily Logger</button>
+        <button onclick="switchMenuSub('ledger')" data-menu="ledger" class="menu-sub px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-gold/25 bg-surface text-slate-300">📜 Master Ledger</button>
+        <button onclick="switchMenuSub('settings')" data-menu="settings" class="menu-sub px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-gold/25 bg-surface text-slate-300">⚙️ Settings & Rulebook</button>
+        <button onclick="switchMenuSub('backup')" data-menu="backup" class="menu-sub px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-gold/25 bg-surface text-slate-300">💾 Backup & Sync</button>
+      </div>
+
+      <!-- SUB-VIEW 1: DAILY LOGGER -->
+      <div id="menu-logger" class="menu-panel rpg-card rounded-xl p-4 sm:p-5 space-y-4 max-w-4xl">
+        <div class="flex items-center justify-between border-b border-gold/20 pb-3">
+          <div>
+            <h2 class="font-rpg text-sm font-bold text-goldBright">DAILY SHIFT LOGGER</h2>
+            <p class="text-[11px] text-slate-400">Vault-linked fractional lectures & click-only revisions (zero duplicates)</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[10px] uppercase text-slate-400 font-semibold mb-1">Competitor</label>
+            <select id="logComp" class="w-full bg-obsidian border border-gold/30 rounded-lg px-3 py-2 text-xs font-bold text-white">
+              <option value="C">🛡️ Team C</option>
+              <option value="A">⚔️ Team A</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] uppercase text-slate-400 font-semibold mb-1">Tournament Day #</label>
+            <input id="logDay" type="number" min="1" class="w-full bg-obsidian border border-gold/30 rounded-lg px-3 py-2 text-xs font-bold text-white num" />
+          </div>
+          <div>
+            <label class="block text-[10px] uppercase text-slate-400 font-semibold mb-1">Self-Study Hours (<span id="logSsRate">1.17</span>/hr)</label>
+            <input id="logSsHrs" type="number" step="0.25" min="0" value="0" oninput="renderShiftPreview()" class="w-full bg-obsidian border border-gold/30 rounded-lg px-3 py-2 text-xs font-bold text-white num" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Lecture Picker -->
+          <div class="p-3.5 rounded-xl bg-obsidian/80 border border-gold/25 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-goldBright">📚 Vault-Linked Lecture Picker</span>
+              <label class="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer">
+                <input id="lecBulkCheck" type="checkbox" onchange="toggleLecBulk()" class="accent-amber-500" /> Bulk Count
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="lecParentSel" onchange="onLecParentChange()" class="bg-surface border border-gold/25 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+              <select id="lecSubTypeSel" onchange="onLecSubTypeChange()" class="hidden bg-surface border border-gold/25 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="lecUnitSel" onchange="onLecUnitChange()" class="bg-surface border border-gold/25 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+              <select id="lecSlotSel" class="bg-surface border border-gold/25 rounded-lg px-2.5 py-1.5 text-xs text-white num"></select>
+            </div>
+            <div id="lecFracRow" class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="setLecVal(0.33)" class="px-2 py-1 rounded bg-surface border border-gold/20 text-[11px] text-slate-200 hover:border-gold num">1/3 (0.33)</button>
+              <button type="button" onclick="setLecVal(0.5)" class="px-2 py-1 rounded bg-surface border border-gold/20 text-[11px] text-slate-200 hover:border-gold num">1/2 (0.50)</button>
+              <button type="button" onclick="setLecVal(0.67)" class="px-2 py-1 rounded bg-surface border border-gold/20 text-[11px] text-slate-200 hover:border-gold num">2/3 (0.67)</button>
+              <button type="button" onclick="setLecVal(1.0)" class="px-2 py-1 rounded bg-surface border border-gold/20 text-[11px] text-slate-200 hover:border-gold num">1.0 Full</button>
+              <input id="lecAmtInput" type="number" step="0.01" min="0.05" value="1.0" class="w-20 bg-surface border border-gold/30 rounded px-2 py-1 text-xs text-white num ml-auto" />
+            </div>
+            <button type="button" onclick="queueLecture()" class="w-full py-1.5 rounded-lg bg-amber-950/60 border border-gold/50 text-goldBright text-xs font-bold hover:bg-amber-900/50">+ Add Lecture to Shift</button>
+          </div>
+
+          <!-- Click-Only Revision Picker -->
+          <div class="p-3.5 rounded-xl bg-obsidian/80 border border-gold/25 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-silverBright">🔁 Click-Only Revision Picker</span>
+              <label class="flex items-center gap-1 text-[10px] text-slate-400 cursor-pointer">
+                <input id="revStartedOnly" type="checkbox" checked onchange="onRevUnitChange()" class="accent-amber-500" /> Started Only
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="revParentSel" onchange="onRevParentChange()" class="bg-surface border border-gold/25 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+              <select id="revSubTypeSel" onchange="onRevSubTypeChange()" class="hidden bg-surface border border-gold/25 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="revUnitSel" onchange="onRevUnitChange()" class="bg-surface border border-gold/25 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
+              <select id="revSlotSel" onchange="autoSelectRevPass()" class="bg-surface border border-gold/25 rounded-lg px-2.5 py-1.5 text-xs text-white num"></select>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="revPassSel" onchange="updateRevPtsLabel()" class="flex-1 bg-surface border border-gold/30 rounded-lg px-2.5 py-1.5 text-xs font-bold text-goldBright">
+                <option value="1">1st Rev</option>
+                <option value="2">2nd Rev</option>
+                <option value="3">3rd Rev</option>
+                <option value="4">3+ Rev</option>
+              </select>
+              <span id="revPtsPreview" class="text-xs font-bold text-emerald-400 num px-2">+1.91 pts</span>
+            </div>
+            <button type="button" onclick="queueRevision()" class="w-full py-1.5 rounded-lg bg-slate-800 border border-silver/40 text-silverBright text-xs font-bold hover:border-white">+ Add Revision to Shift</button>
+          </div>
+        </div>
+
+        <!-- Shift Queue + Note + Preview -->
+        <div id="shiftQueueBox" class="space-y-1.5"></div>
+        <input id="logNote" type="text" placeholder="Shift Note (e.g. Zero-Maths grind, Modern India Unit 2...)" class="w-full bg-obsidian border border-gold/25 rounded-lg px-3 py-2 text-xs text-white" />
+
+        <div class="p-3.5 rounded-xl bg-obsidian border border-gold/35 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-[10px] uppercase text-slate-400 font-semibold">Live Shift Preview</div>
+            <div id="shiftPreviewSub" class="text-xs text-slate-300 num mt-0.5">Net Lec: +0.00 (+0.00%) · Rev+SS: +0.00</div>
+          </div>
+          <div class="flex items-center gap-3">
+            <div id="shiftPreviewTot" class="text-xl font-bold text-goldBright num">+0.00 pts</div>
+            <button onclick="saveDailyShift()" class="px-5 py-2.5 rounded-lg bg-gradient-to-r from-amber-700 to-gold text-obsidian font-black text-xs hover:brightness-110">💾 Save Daily Shift</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 2: MASTER LEDGER -->
+      <div id="menu-ledger" class="menu-panel hidden rpg-card rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-rpg text-sm font-bold text-goldBright">MASTER DAILY LEDGER (DAY 1 – PRESENT)</h2>
+          <input id="ledgerSearch" type="text" oninput="renderMasterLedger()" placeholder="Filter by Day or Note..." class="bg-obsidian border border-gold/25 rounded-lg px-3 py-1.5 text-xs text-white w-56" />
+        </div>
+        <div class="overflow-x-auto max-h-[600px] overflow-y-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="sticky top-0 bg-surface z-10 border-b border-gold/25 text-slate-400 text-[10px] uppercase">
+              <tr>
+                <th class="py-2 px-2">Day</th>
+                <th class="py-2 px-2">Team C (Lec / Rev / SS)</th>
+                <th class="py-2 px-2 text-right">C Total</th>
+                <th class="py-2 px-2">Team A</th>
+                <th class="py-2 px-2 text-right">A Total</th>
+                <th class="py-2 px-2 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="masterLedgerBody" class="divide-y divide-gold/10"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 3: SETTINGS & RULEBOOK -->
+      <div id="menu-settings" class="menu-panel hidden space-y-4">
+        <!-- Universal Parent Subject & Sub-Type Editor -->
+        <div class="rpg-card rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-rpg text-sm font-bold text-goldBright">1. UNIVERSAL SUBJECT & SUB-TYPE RULEBOOK</h2>
+              <p class="text-[11px] text-slate-400">Edit weights, lecture counts, or add sub-types to any parent subject</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-slate-400">Self-Study Rate:</span>
+              <input id="setSsRate" type="number" step="0.01" class="w-16 bg-obsidian border border-gold/30 rounded px-2 py-1 text-white num" />
+              <span class="text-slate-400">pts/hr</span>
+              <button onclick="addParentSubject()" class="ml-2 px-3 py-1 rounded-lg bg-amber-950/60 border border-gold/50 text-goldBright font-bold">+ Add Subject</button>
+            </div>
+          </div>
+
+          <div id="settingsSubjectEditor" class="space-y-2.5 overflow-x-auto"></div>
+          <div id="settingsGrandTotals" class="p-3 rounded-lg bg-obsidian border border-gold/25 grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs num"></div>
+          <div class="flex justify-end">
+            <button onclick="saveRulebookSettings()" class="px-5 py-2 rounded-lg bg-gradient-to-r from-amber-700 to-gold text-obsidian font-black text-xs">💾 Save Rulebook & Recalculate</button>
+          </div>
+        </div>
+
+        <!-- Display & Away Freeze -->
+        <div class="rpg-card rounded-xl p-4 space-y-3">
+          <h3 class="font-rpg text-xs font-bold text-goldBright">2. DISPLAY & AWAY FREEZE CONTROLS</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <label class="flex items-center justify-between p-2.5 rounded-lg bg-obsidian border border-gold/20 cursor-pointer">
+              <span>❄️ Team C Away Freeze</span>
+              <input id="setFreezeC" type="checkbox" onchange="togglePlayerFreeze('C', this.checked)" class="w-4 h-4 accent-sky-400" />
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-lg bg-obsidian border border-gold/20 cursor-pointer">
+              <span>❄️ Team A Away Freeze</span>
+              <input id="setFreezeA" type="checkbox" onchange="togglePlayerFreeze('A', this.checked)" class="w-4 h-4 accent-sky-400" />
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-lg bg-obsidian border border-gold/20 cursor-pointer">
+              <span>Show (Active/Total) on Active Rate</span>
+              <input id="setShowActiveFrac" type="checkbox" onchange="toggleShowActiveFrac(this.checked)" class="w-4 h-4 accent-amber-500" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Official Rules -->
+        <div class="rpg-card rounded-xl p-4 space-y-2.5">
+          <h3 class="font-rpg text-xs font-bold text-goldBright">3. OFFICIAL TOURNAMENT & QUEST RULES</h3>
+          <div id="settingsRulesList" class="space-y-1.5 text-xs"></div>
+          <div class="flex gap-2">
+            <input id="newRuleTxt" type="text" placeholder="Add a new official rule..." class="flex-1 bg-obsidian border border-gold/25 rounded-lg px-3 py-1.5 text-xs text-white" />
+            <button onclick="addRule()" class="px-3 py-1.5 rounded-lg bg-amber-950/60 border border-gold/50 text-goldBright text-xs font-bold">+ Add</button>
+          </div>
+        </div>
+
+        <!-- Collapsible Danger Zone (COLLAPSED BY DEFAULT) -->
+        <div class="rpg-card rounded-xl p-4 border-rose-500/30">
+          <button onclick="document.getElementById('dangerZoneBody').classList.toggle('hidden')" class="w-full flex items-center justify-between text-xs font-bold text-rose-400">
+            <span>⚠️ Advanced / Danger Zone (Checkpoints & Reset)</span>
+            <span>Open / Hide ▾</span>
+          </button>
+          <div id="dangerZoneBody" class="hidden mt-4 pt-3 border-t border-rose-500/20 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="checkpointNameInput" type="text" placeholder="Checkpoint Name" class="flex-1 min-w-[180px] bg-obsidian border border-gold/25 rounded-lg px-3 py-1.5 text-white" />
+              <button onclick="saveCustomCheckpoint()" class="px-3.5 py-1.5 rounded-lg bg-amber-950/60 border border-gold/50 text-goldBright font-bold">📌 Save Current State as Checkpoint</button>
+            </div>
+            <div id="checkpointInfoText" class="text-[11px] text-slate-400"></div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="requestConfirm('restoreCheckpoint')" class="px-3.5 py-1.5 rounded-lg bg-sky-950/60 border border-sky-400/40 text-sky-300 font-bold">↺ Restore Saved Checkpoint</button>
+              <button onclick="requestConfirm('factoryReset')" class="px-3.5 py-1.5 rounded-lg bg-rose-950/60 border border-rose-500/40 text-rose-300 font-bold">🧨 Factory Reset to Original Day 20</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 4: BACKUP & SYNC -->
+      <div id="menu-backup" class="menu-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rpg-card rounded-xl p-4 space-y-3">
+          <h3 class="font-rpg text-xs font-bold text-goldBright">LOCAL JSON BACKUP & RESTORE</h3>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportJSON()" class="px-4 py-2 rounded-lg bg-amber-950/60 border border-gold/50 text-goldBright text-xs font-bold">⬇️ Export .JSON File</button>
+            <label class="cursor-pointer px-4 py-2 rounded-lg bg-obsidian border border-gold/30 text-slate-200 text-xs font-bold hover:border-gold">
+              ⬆️ Import .JSON File
+              <input type="file" accept=".json" class="hidden" onchange="importJSONFile(event)" />
+            </label>
+          </div>
+          <div class="space-y-1.5 pt-2">
+            <label class="block text-[11px] text-slate-400">Or Paste Backup JSON Directly:</label>
+            <textarea id="pasteJsonArea" rows="4" placeholder='{"schemaVersion":2, ...}' class="w-full bg-obsidian border border-gold/25 rounded-lg p-2.5 text-[11px] text-slate-200 num"></textarea>
+            <button onclick="importJSONText()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 border border-silver/40 text-xs font-bold text-white">Import Pasted JSON</button>
+          </div>
+        </div>
+
+        <div class="rpg-card rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-rpg text-xs font-bold text-goldBright">⚡ SYNC TO GEMINI (BOOTH DIGEST)</h3>
+            <button onclick="syncToGemini()" class="px-3 py-1 rounded-lg bg-amber-950/60 border border-gold/50 text-goldBright text-xs font-bold">📋 Copy Digest</button>
+          </div>
+          <pre id="geminiDigestPreview" class="p-3 rounded-lg bg-obsidian border border-gold/20 text-[11px] text-slate-300 num whitespace-pre-wrap max-h-64 overflow-y-auto"></pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Custom Confirm Modal (No browser confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="rpg-card rounded-xl max-w-md w-full p-5 space-y-4 border-rose-500/45">
+      <h3 id="confirmTitle" class="font-rpg text-sm font-bold text-rose-400">CONFIRM ACTION</h3>
+      <p id="confirmMsg" class="text-xs text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('confirmModal')" class="px-3.5 py-1.5 rounded-lg bg-obsidian border border-slate-700 text-xs font-semibold text-slate-300">Cancel</button>
+        <button id="confirmOkBtn" onclick="executeConfirm()" class="px-4 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 text-xs font-bold text-white">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Status Tag Modal -->
+  <div id="statusTagModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="rpg-card rounded-xl max-w-sm w-full p-5 space-y-3 border-gold/45">
+      <h3 id="statusTagModalTitle" class="font-rpg text-sm font-bold text-goldBright">CUSTOM STATUS TAG</h3>
+      <p class="text-[11px] text-slate-400">Leave blank to use automatic form (On Fire / Steady / Cooling / Away Frozen).</p>
+      <input id="statusTagInput" type="text" placeholder="e.g. Exams, Comeback, Locked In" class="w-full bg-obsidian border border-gold/30 rounded-lg px-3 py-2 text-xs text-white" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('statusTagModal')" class="px-3 py-1.5 rounded-lg bg-obsidian border border-slate-700 text-xs text-slate-300">Cancel</button>
+        <button onclick="saveStatusTag()" class="px-4 py-1.5 rounded-lg bg-amber-950/70 border border-gold/60 text-xs font-bold text-goldBright">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Ledger Day Modal -->
+  <div id="editDayModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="rpg-card rounded-xl max-w-lg w-full p-5 space-y-3 border-gold/45">
+      <h3 id="editDayTitle" class="font-rpg text-sm font-bold text-goldBright">EDIT DAY</h3>
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div class="space-y-2 p-3 rounded-lg bg-obsidian border border-gold/20">
+          <div class="font-bold text-goldBright">Team C</div>
+          <label class="block">Net Lec: <input id="edCLec" type="number" step="0.01" class="w-full mt-0.5 bg-surface border border-gold/25 rounded px-2 py-1 num" /></label>
+          <label class="block">Rev Pts: <input id="edCRev" type="number" step="0.01" class="w-full mt-0.5 bg-surface border border-gold/25 rounded px-2 py-1 num" /></label>
+          <label class="block">SS Pts: <input id="edCSs" type="number" step="0.01" class="w-full mt-0.5 bg-surface border border-gold/25 rounded px-2 py-1 num" /></label>
+          <label class="block">Note: <input id="edCNote" type="text" class="w-full mt-0.5 bg-surface border border-gold/25 rounded px-2 py-1" /></label>
+          <label class="flex items-center gap-2 pt-1"><input id="edCFrozen" type="checkbox" class="accent-sky-400" /> ❄️ Frozen Day</label>
+        </div>
+        <div class="space-y-2 p-3 rounded-lg bg-obsidian border border-silver/20">
+          <div class="font-bold text-silverBright">Team A</div>
+          <label class="block">Net Lec: <input id="edALec" type="number" step="0.01" class="w-full mt-0.5 bg-surface border border-silver/25 rounded px-2 py-1 num" /></label>
+          <label class="block">Rev Pts: <input id="edARev" type="number" step="0.01" class="w-full mt-0.5 bg-surface border border-silver/25 rounded px-2 py-1 num" /></label>
+          <label class="block">SS Pts: <input id="edASs" type="number" step="0.01" class="w-full mt-0.5 bg-surface border border-silver/25 rounded px-2 py-1 num" /></label>
+          <label class="block">Note: <input id="edANote" type="text" class="w-full mt-0.5 bg-surface border border-silver/25 rounded px-2 py-1" /></label>
+          <label class="flex items-center gap-2 pt-1"><input id="edAFrozen" type="checkbox" class="accent-sky-400" /> ❄️ Frozen Day</label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('editDayModal')" class="px-3.5 py-1.5 rounded-lg bg-obsidian border border-slate-700 text-xs text-slate-300">Cancel</button>
+        <button onclick="saveEditDayModal()" class="px-4 py-1.5 rounded-lg bg-amber-950/70 border border-gold/60 text-xs font-bold text-goldBright">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Unit Modal -->
+  <div id="addUnitModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="rpg-card rounded-xl max-w-sm w-full p-5 space-y-3 border-gold/45">
+      <h3 class="font-rpg text-sm font-bold text-goldBright">ADD VAULT UNIT</h3>
+      <input id="newUnitName" type="text" placeholder="Unit Name (e.g. Unit 3: Polity)" class="w-full bg-obsidian border border-gold/30 rounded-lg px-3 py-2 text-xs text-white" />
+      <input id="newUnitCount" type="number" min="1" max="300" value="15" class="w-full bg-obsidian border border-gold/30 rounded-lg px-3 py-2 text-xs text-white num" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('addUnitModal')" class="px-3 py-1.5 rounded-lg bg-obsidian border border-slate-700 text-xs text-slate-300">Cancel</button>
+        <button onclick="confirmAddUnit()" class="px-4 py-1.5 rounded-lg bg-amber-950/70 border border-gold/60 text-xs font-bold text-goldBright">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quest Modal -->
+  <div id="questModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="rpg-card rounded-xl max-w-md w-full p-5 space-y-3 border-gold/45 text-xs">
+      <h3 id="questModalTitle" class="font-rpg text-sm font-bold text-goldBright">QUEST SETTINGS</h3>
+      <input id="qmTitle" type="text" placeholder="Quest Title" class="w-full bg-obsidian border border-gold/25 rounded-lg px-3 py-2 text-white" />
+      <div class="grid grid-cols-3 gap-2">
+        <label>Start Day<input id="qmStart" type="number" class="w-full mt-0.5 bg-obsidian border border-gold/25 rounded px-2 py-1 num" /></label>
+        <label>End Day<input id="qmEnd" type="number" class="w-full mt-0.5 bg-obsidian border border-gold/25 rounded px-2 py-1 num" /></label>
+        <label>Target Pts<input id="qmTarget" type="number" step="0.01" class="w-full mt-0.5 bg-obsidian border border-gold/25 rounded px-2 py-1 num" /></label>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <label>Maths Cap<input id="qmMathsCap" type="number" step="0.01" class="w-full mt-0.5 bg-obsidian border border-gold/25 rounded px-2 py-1 num" /></label>
+        <label>Blocks (e.g. 3,3,3,1)<input id="qmBlocks" type="text" class="w-full mt-0.5 bg-obsidian border border-gold/25 rounded px-2 py-1 num" /></label>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <button id="qmArchiveBtn" onclick="archiveActiveQuest()" class="px-3 py-1.5 rounded-lg bg-rose-950/50 border border-rose-500/40 text-rose-300 font-bold">📦 Archive</button>
+        <div class="flex gap-2">
+          <button onclick="closeModal('questModal')" class="px-3 py-1.5 rounded-lg bg-obsidian border border-slate-700 text-slate-300">Cancel</button>
+          <button onclick="saveQuestModal()" class="px-4 py-1.5 rounded-lg bg-amber-950/70 border border-gold/60 font-bold text-goldBright">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    const STORAGE_KEY = 'booth_command_center_v2';
+    const CHECKPOINT_KEY = 'booth_command_center_v2_checkpoint';
+    const SCHEMA_VERSION = 21;
+
+    // ==================== DEFAULT DAY 0-20 STATE ====================
+    function makeLecs(n, done = 0) {
+      return Array.from({ length: n }, (_, i) => ({ num: i + 1, progress: i < done ? 1 : 0, revisions: [] }));
+    }
+
+    function createDefaultState() {
+      return {
+        schemaVersion: SCHEMA_VERSION,
+        lastSaved: new Date().toISOString(),
+        ssRate: 1.17,
+        showActiveFracInline: false,
+        awayFreeze: { C: false, A: true },
+        customTags: { C: '', A: '' },
+        subjects: [
+          { id: 'math', name: 'Math', totalLecs: 404, newPts: 3.01, r1: 1.91, r2: 1.28, r3: 0.80, r3p: 0.40, useUnits: true, subTypes: [] },
+          { id: 'eng', name: 'English', totalLecs: 206, newPts: 1.77, r1: 1.12, r2: 0.76, r3: 0.47, r3p: 0.24, useUnits: true, subTypes: [] },
+          { id: 'reas', name: 'Reasoning', totalLecs: 144, newPts: 1.53, r1: 0.97, r2: 0.65, r3: 0.41, r3p: 0.20, useUnits: false, subTypes: [] },
+          {
+            id: 'gk', name: 'GK', totalLecs: 280, newPts: 1.33, r1: 0.84, r2: 0.56, r3: 0.36, r3p: 0.17, useUnits: true,
+            subTypes: [
+              { id: 'hist', name: 'History', totalLecs: 36, newPts: 1.50, r1: 0.95, r2: 0.64, r3: 0.40, r3p: 0.20, useUnits: true },
+              { id: 'gk_rest', name: 'Rest of GK', totalLecs: 244, newPts: 1.30, r1: 0.82, r2: 0.55, r3: 0.35, r3p: 0.17, useUnits: true }
+            ]
+          }
+        ],
+        vault: {
+          math: [
+            { id: 'u-math-1', name: 'Unit 1: Arithmetic Foundations', completed: false, lectures: makeLecs(25, 14) },
+            { id: 'u-math-2', name: 'Unit 2: Algebra & Number System', completed: false, lectures: makeLecs(20, 0) }
+          ],
+          eng: [
+            { id: 'u-eng-1', name: 'Unit 1: Grammar Core', completed: false, lectures: makeLecs(20, 8) }
+          ],
+          reas: [
+            { id: 'u-reas-1', name: 'All Reasoning Lectures', completed: false, lectures: makeLecs(30, 12) }
+          ],
+          hist: [
+            { id: 'u-hist-1', name: 'Unit 1: Ancient & Medieval', completed: true, lectures: makeLecs(13, 13) },
+            { id: 'u-hist-2', name: 'Unit 2: Modern India', completed: false, lectures: makeLecs(23, 0) }
+          ],
+          gk_rest: [
+            { id: 'u-gk-1', name: 'Unit 1: Polity & Static GK', completed: false, lectures: makeLecs(20, 6) }
+          ]
+        },
+        baseline: {
+          C: { total: 173.83, byParent: { math: 108.36, eng: 26.55, reas: 15.30, gk: 23.62 } },
+          A: { total: 193.71, byParent: { math: 114.38, eng: 31.86, reas: 18.36, gk: 29.11 } }
+        },
+        ledger: [
+          { day: 1, C: { lec: 9.03, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'math', leafId: 'math', pts: 9.03, count: 3, label: '3 Math' }], note: 'Chapter 1' }, A: { lec: 3.27, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'eng', leafId: 'eng', pts: 3.27, count: 1.85, label: 'Eng' }], note: 'Chapter 1' } },
+          { day: 2, C: { lec: 10.33, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'math', leafId: 'math', pts: 10.33, count: 3.4, label: 'Math' }], note: 'Chapter 1' }, A: { lec: 3.01, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'math', leafId: 'math', pts: 3.01, count: 1, label: '1 Math' }], note: 'Chapter 1' } },
+          { day: 3, C: { lec: 7.02, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'eng', leafId: 'eng', pts: 7.02, count: 4, label: 'Eng' }], note: 'Chapter 1' }, A: { lec: 4.51, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'gk', leafId: 'hist', pts: 4.51, count: 3, label: 'Hist' }], note: 'Chapter 1' } },
+          { day: 4, C: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [], note: 'Rest Day' }, A: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [], note: 'Rest Day' } },
+          { day: 5, C: { lec: 6.91, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'math', leafId: 'math', pts: 6.91, count: 2.3, label: 'Math' }], note: 'Chapter 1' }, A: { lec: 4.52, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'reas', leafId: 'reas', pts: 4.52, count: 3, label: 'Reas' }], note: 'Chapter 1' } },
+          { day: 6, C: { lec: 3.01, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'math', leafId: 'math', pts: 3.01, count: 1, label: '1 Math' }], note: 'Chapter 1' }, A: { lec: 3.01, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'math', leafId: 'math', pts: 3.01, count: 1, label: '1 Math' }], note: 'Chapter 1' } },
+          { day: 7, C: { lec: 8.03, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'gk', leafId: 'gk_rest', pts: 8.03, count: 6, label: 'GK' }], note: 'Chapter 1' }, A: { lec: 3.01, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'math', leafId: 'math', pts: 3.01, count: 1, label: '1 Math' }], note: 'Chapter 1' } },
+          { day: 8, C: { lec: 7.65, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'reas', leafId: 'reas', pts: 7.65, count: 5, label: '5 Reas' }], note: 'Chapter 1' }, A: { lec: 4.51, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'eng', leafId: 'eng', pts: 4.51, count: 2.5, label: 'Eng' }], note: 'Chapter 1' } },
+          { day: 9, C: { lec: 12.04, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'math', leafId: 'math', pts: 12.04, count: 4, label: '4 Math' }], note: 'Chapter 1' }, A: { lec: 4.52, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'math', leafId: 'math', pts: 4.52, count: 1.5, label: 'Math' }], note: 'Chapter 1' } },
+          { day: 10, C: { lec: 13.04, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'math', leafId: 'math', pts: 13.04, count: 4.3, label: 'Math' }], note: 'Career High!' }, A: { lec: 6.02, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'math', leafId: 'math', pts: 6.02, count: 2, label: '2 Math' }], note: 'Chapter 1' } },
+          { day: 11, C: { lec: 6.52, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'eng', leafId: 'eng', pts: 6.52, count: 3.7, label: 'Eng' }], note: 'Chapter 1' }, A: { lec: 3.01, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'math', leafId: 'math', pts: 3.01, count: 1, label: '1 Math' }], note: 'Chapter 1' } },
+          { day: 12, C: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [], note: 'Hiatus / Travel' }, A: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [], note: 'Hiatus' } },
+          { day: 13, C: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [], note: 'Hiatus / Travel' }, A: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [], note: 'Hiatus' } },
+          { day: 14, C: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [], note: 'Hiatus / Travel' }, A: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [], note: 'Hiatus' } },
+          { day: 15, C: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [], note: 'Hiatus / Travel' }, A: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [], note: 'Hiatus' } },
+          { day: 16, C: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [], note: 'Hiatus / Travel' }, A: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [], note: 'Hiatus' } },
+          { day: 17, C: { lec: 7.53, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'math', leafId: 'math', pts: 7.53, count: 2.5, label: '2.5 Math' }], note: 'Quest Day 1 (2.5 Math)' }, A: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [], note: 'Exams' } },
+          { day: 18, C: { lec: 5.41, rev: 0, ss: 1.17, ssHrs: 1, frozen: false, items: [{ type: 'lec', parentId: 'math', leafId: 'math', pts: 3.01, count: 1, label: '1.0 Math' }, { type: 'lec', parentId: 'gk', leafId: 'hist', pts: 2.40, count: 0, label: 'History Patch +2.40' }], note: 'Quest Day 2 + History Patch' }, A: { lec: 4.40, rev: 0, ss: 0, ssHrs: 0, frozen: false, items: [{ type: 'lec', parentId: 'gk', leafId: 'hist', pts: 4.40, count: 0, label: 'History Patch +4.40' }], note: 'History Balance Patch' } },
+          { day: 19, C: { lec: 4.59, rev: 0, ss: 2.34, ssHrs: 2, frozen: false, items: [{ type: 'lec', parentId: 'reas', leafId: 'reas', pts: 4.59, count: 3, label: '3 Reasoning' }], note: 'Quest Day 3 (Zero-Maths!)' }, A: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: true, items: [], note: 'Away Frozen (Exams)' } },
+          { day: 20, C: { lec: 1.50, rev: 0, ss: 3.51, ssHrs: 3, frozen: false, items: [{ type: 'lec', parentId: 'gk', leafId: 'hist', pts: 1.50, count: 1, label: '1 History' }], note: 'Quest Day 4 (280-Club!)' }, A: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: true, items: [], note: 'Away Frozen (Exams)' } }
+        ],
+        quests: [
+          { id: 'q-10d', title: '10-Day Potential Tier Quest', startDay: 17, endDay: 26, targetPts: 100.01, blockSplits: [3, 3, 3, 1], mathsCap: 10.54, norms: [], archived: false }
+        ],
+        activeQuestId: 'q-10d',
+        boothRecord: { cW: 9, cL: 5, aW: 6, aL: 8, cUnits: 0, aUnits: 0, cStaked: 0, aStaked: 0 },
+        bets: [
+          { id: 'b1', title: 'Day 5 Main Event (O/U 7.33 pts)', cPick: 'UNDER 7.33', cOdds: 1.47, aPick: 'OVER 7.33', aOdds: 3.13, stake: 1, status: 'active', winner: null },
+          { id: 'b2', title: 'Day 5 Transcendent Clinch (30.00+)', cPick: 'NO (< 30.00)', cOdds: 1.79, aPick: 'YES (30.00+)', aOdds: 2.27, stake: 1, status: 'active', winner: null },
+          { id: 'b3', title: 'Block 2 vs Block 1 (18.64 pts)', cPick: '≤ 18.64', cOdds: 1.52, aPick: 'OVER 18.64', aOdds: 2.94, stake: 1, status: 'active', winner: null },
+          { id: 'b4', title: 'Season Futures — Full Hidden Rank', cPick: 'Commander', cOdds: 2.56, aPick: 'Full Hidden Rank', aOdds: 50.00, stake: 1, status: 'active', winner: null }
+        ],
+        rules: [
+          'Dual-Track Scoring: Total Points = Net Lectures + Revisions + Self-Study. Course % tracks Net Lectures only.',
+          '10-Day Quest Maths Cap: Strictly capped at 10.54 pts total (depleted on Quest Day 2).',
+          'History Balance Patch (Day 18): History buffed 1.30 → 1.50 (+2.40 C, +4.40 A retroactive).',
+          'Secret Hidden Rank: Requires True Monarch (100.01+ pts) AND 3 Booth-Certified Organic Norms.'
+        ],
+        hofFeed: [
+          { id: 'h1', day: 20, msg: '👑 Team C breached the 280-Club (283.46 pts)!' },
+          { id: 'h2', day: 19, msg: '🔥 Best Zero-Maths Shift: 6.93 pts (3 Reasoning + 2h SS)!' },
+          { id: 'h3', day: 10, msg: '🏆 All-Time Career High Shift: 13.04 pts!' }
+        ]
+      };
+    }
+
+    // ==================== STATE & MIGRATION ====================
+    let state = loadState();
+    let openDrawers = new Set();
+    let momentumMode = '7d'; // '7d' | 'all'
+    let statsWindow = 9999;
+    let activeVaultLeafId = 'hist';
+    let shiftQueue = [];
+    let pendingConfirmAction = null;
+    let pendingConfirmArg = null;
+    let editingTagPlayer = 'C';
+    let editingDayNum = null;
+    let questModalMode = 'edit';
+    let charts = {};
+
+    function migrateIfNeeded(parsed) {
+      if (!parsed || typeof parsed !== 'object') return createDefaultState();
+      if (parsed.schemaVersion === SCHEMA_VERSION) return parsed;
+      const def = createDefaultState();
+      if (Array.isArray(parsed.ledger)) {
+        def.ledger = parsed.ledger.map(r => ({
+          day: r.day,
+          C: { lec: r.C?.lec || 0, rev: r.C?.rev || 0, ss: r.C?.ss || 0, ssHrs: r.C?.ssHrs || 0, frozen: !!r.C?.frozen, items: r.C?.items || [], note: r.C?.note || '' },
+          A: { lec: r.A?.lec || 0, rev: r.A?.rev || 0, ss: r.A?.ss || 0, ssHrs: r.A?.ssHrs || 0, frozen: !!r.A?.frozen, items: r.A?.items || [], note: r.A?.note || '' }
+        }));
+      }
+      if (Array.isArray(parsed.rules)) def.rules = parsed.rules;
+      if (Array.isArray(parsed.bets)) def.bets = parsed.bets;
+      return def;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        return migrateIfNeeded(JSON.parse(raw));
+      } catch {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      state.lastSaved = new Date().toISOString();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('saveText').textContent = `Saved ${t}`;
+      } catch {
+        document.getElementById('saveText').textContent = 'Storage Full';
+      }
+    }
+
+    // ==================== RULEBOOK HELPERS ====================
+    function getAllLeaves() {
+      const leaves = [];
+      state.subjects.forEach(p => {
+        if (p.subTypes && p.subTypes.length > 0) {
+          p.subTypes.forEach(st => leaves.push({ ...st, parentId: p.id, parentName: p.name }));
+        } else {
+          leaves.push({ ...p, parentId: p.id, parentName: p.name });
+        }
+      });
+      return leaves;
+    }
+
+    function getLeafById(id) {
+      return getAllLeaves().find(l => l.id === id) || getAllLeaves()[0];
+    }
+
+    function getTotalsMeta() {
+      const leaves = getAllLeaves();
+      const totalLecs = leaves.reduce((s, l) => s + (Number(l.totalLecs) || 0), 0);
+      const netCeiling = Number(leaves.reduce((s, l) => s + l.totalLecs * l.newPts, 0).toFixed(2));
+      const r1Tot = Number(leaves.reduce((s, l) => s + l.totalLecs * l.r1, 0).toFixed(2));
+      const r2Tot = Number(leaves.reduce((s, l) => s + l.totalLecs * l.r2, 0).toFixed(2));
+      const r3Tot = Number(leaves.reduce((s, l) => s + l.totalLecs * l.r3, 0).toFixed(2));
+      const byParentMax = {};
+      state.subjects.forEach(p => {
+        const kids = p.subTypes && p.subTypes.length ? p.subTypes : [p];
+        byParentMax[p.id] = Number(kids.reduce((s, k) => s + k.totalLecs * k.newPts, 0).toFixed(2));
+      });
+      return { totalLecs, netCeiling, r1Tot, r2Tot, r3Tot, lec3Rev: Number((netCeiling + r1Tot + r2Tot + r3Tot).toFixed(2)), byParentMax };
+    }
+
+    function getTierInfo(pts) {
+      const p = Number(pts.toFixed(2));
+      if (p >= 100.01) return { name: 'True Monarch', next: null, nextName: 'MAX' };
+      if (p >= 93.00) return { name: 'Pseudo Monarch', next: 100.01, nextName: 'True Monarch' };
+      if (p >= 90.00) return { name: 'Monarch Gate', next: 93.00, nextName: 'Pseudo Monarch' };
+      if (p >= 87.00) return { name: 'Commander Zone', next: 90.00, nextName: 'Monarch Gate' };
+      if (p >= 60.00) return { name: `Commander T${Math.min(9, Math.floor((p - 60) / 3) + 1)}`, next: 87, nextName: 'Commander Zone' };
+      if (p >= 57.00) return { name: 'Transcendent Zone', next: 60, nextName: 'Commander T1' };
+      if (p >= 30.00) return { name: `Transcendent T${Math.min(9, Math.floor((p - 30) / 3) + 1)}`, next: 57, nextName: 'Transcendent Zone' };
+      if (p >= 27.00) return { name: 'Awakening Zone', next: 30, nextName: 'Transcendent T1' };
+      return { name: `Awakening T${Math.min(9, Math.floor(Math.max(0, p) / 3) + 1)}`, next: 30, nextName: 'Transcendent T1' };
+    }
+
+    // ==================== CORE SNAPSHOT ENGINE ====================
+    function computeSnapshotAtDay(dayLimit) {
+      const meta = getTotalsMeta();
+      const sorted = [...state.ledger].sort((a, b) => a.day - b.day).filter(r => r.day <= dayLimit);
+      const calcPlayer = (who) => {
+        let net = state.baseline[who].total, rev = 0, ss = 0, ssHrs = 0;
+        let byParent = { ...state.baseline[who].byParent };
+        state.subjects.forEach(p => { if (byParent[p.id] === undefined) byParent[p.id] = 0; });
+
+        let activeDays = 0, nonFrozenDays = 0, curStreak = 0, bestStreak = 0;
+        let careerHigh = { pts: 0, day: 0, note: '' };
+        let h2hWins = 0;
+        const other = who === 'C' ? 'A' : 'C';
+        const dailySeries = [];
+
+        sorted.forEach(r => {
+          const d = r[who];
+          const o = r[other];
+          const dayTot = Number((d.lec + d.rev + d.ss).toFixed(2));
+          const otherTot = Number((o.lec + o.rev + o.ss).toFixed(2));
+          net += d.lec; rev += d.rev; ss += d.ss; ssHrs += (d.ssHrs || 0);
+          (d.items || []).forEach(it => {
+            if (it.type === 'lec' && it.parentId && byParent[it.parentId] !== undefined) byParent[it.parentId] += it.pts;
+          });
+          if (!d.frozen) nonFrozenDays++;
+          if (dayTot > 0) {
+            activeDays++;
+            curStreak++;
+            if (curStreak > bestStreak) bestStreak = curStreak;
+            if (dayTot > careerHigh.pts) careerHigh = { pts: dayTot, day: r.day, note: d.note || '' };
+          } else if (!d.frozen) {
+            curStreak = 0;
+          }
+          if (dayTot > otherTot && dayTot > 0) h2hWins++;
+          dailySeries.push({ day: r.day, tot: dayTot, lec: d.lec, rev: d.rev, ss: d.ss, frozen: !!d.frozen, cumNet: Number(net.toFixed(2)), cumTot: Number((net + rev + ss).toFixed(2)), pct: Number(((net / meta.netCeiling) * 100).toFixed(2)) });
+        });
+
+        // 7-Day Avg (excluding frozen days in last 7 non-frozen days)
+        const nonFrozenList = dailySeries.filter(x => !x.frozen);
+        const last7 = nonFrozenList.slice(-7);
+        const avg7 = last7.length ? Number((last7.reduce((s, x) => s + x.tot, 0) / last7.length).toFixed(2)) : 0;
+        const total = Number((net + rev + ss).toFixed(2));
+        net = Number(net.toFixed(2));
+        const gainTot = Number((total - state.baseline[who].total).toFixed(2));
+        const dailyAvg = nonFrozenDays ? Number((gainTot / nonFrozenDays).toFixed(2)) : 0;
+        const activeAvg = activeDays ? Number((gainTot / activeDays).toFixed(2)) : 0;
+        const pct = Number(((net / meta.netCeiling) * 100).toFixed(2));
+        const activeRate = nonFrozenDays ? Math.round((activeDays / nonFrozenDays) * 100) : 0;
+        const eta = activeAvg > 0 ? Math.ceil(Math.max(0, meta.netCeiling - net) / activeAvg) : 999;
+
+        // Revision mastery % (from vault for C, proportional rev/net for A)
+        let revMasteryPct = 0;
+        if (who === 'C') {
+          let totalRevPts = rev;
+          revMasteryPct = meta.r1Tot > 0 ? Math.min(100, Number(((totalRevPts / (meta.r1Tot * 0.15)) * 100).toFixed(1))) : 0;
+          // Also factor vault revision badges
+          let vRevs = 0, vDone = 0;
+          Object.values(state.vault).flat().forEach(u => u.lectures.forEach(l => { if (l.progress >= 1) vDone++; if (l.revisions.length > 0) vRevs++; }));
+          if (vDone > 0) revMasteryPct = Math.max(revMasteryPct, Math.round((vRevs / vDone) * 100));
+        } else {
+          revMasteryPct = meta.r1Tot > 0 ? Math.min(100, Number(((rev / (meta.r1Tot * 0.15)) * 100).toFixed(1))) : 0;
+        }
+
+        const parentPct = {};
+        state.subjects.forEach(p => {
+          const maxP = meta.byParentMax[p.id] || 1;
+          parentPct[p.id] = Number(Math.min(100, ((byParent[p.id] || 0) / maxP) * 100).toFixed(1));
+        });
+
+        return {
+          total, net, rev: Number(rev.toFixed(2)), ss: Number(ss.toFixed(2)), ssHrs: Number(ssHrs.toFixed(2)),
+          revSs: Number((rev + ss).toFixed(2)), pct, dailyAvg, activeAvg, avg7, eta,
+          activeDays, nonFrozenDays, activeRate, curStreak, bestStreak, careerHigh, h2hWins,
+          parentPct, revMasteryPct, dailySeries
+        };
+      };
+
+      const C = calcPlayer('C');
+      const A = calcPlayer('A');
+      const scoreGapC = Number((C.total - A.total).toFixed(2));
+      const netGapC = Number((C.net - A.net).toFixed(2));
+      const pctGapC = Number((C.pct - A.pct).toFixed(2));
+      const leadCushionC = C.activeAvg > 0 ? Number((scoreGapC / C.activeAvg).toFixed(1)) : 0;
+      const leadCushionA = A.activeAvg > 0 ? Number((-scoreGapC / A.activeAvg).toFixed(1)) : 0;
+
+      return { day: sorted.length ? sorted[sorted.length - 1].day : 0, meta, C, A, scoreGapC, netGapC, pctGapC, leadCushionC, leadCushionA };
+    }
+
+    function getLatestDay() {
+      return state.ledger.length ? Math.max(...state.ledger.map(r => r.day)) : 0;
+    }
+
+    function formatDelta(val, suffix = '', invertGood = false) {
+      if (Math.abs(val) < 0.005) return `<span class="text-slate-600 text-[10px] ml-1">—</span>`;
+      const isUp = val > 0;
+      const isGood = invertGood ? !isUp : isUp;
+      const cls = isGood ? 'text-emerald-400' : 'text-rose-400';
+      const arrow = isUp ? '▲' : '▼';
+      const absStr = suffix === 'd' || suffix === '%' && Number.isInteger(val) ? Math.abs(val).toFixed(suffix === 'd' && !Number.isInteger(val) ? 1 : 0) : Math.abs(val).toFixed(2);
+      return `<span class="${cls} text-[10px] font-semibold ml-1">${arrow}${absStr}${suffix}</span>`;
+    }
+
+    // ==================== RENDER ALL ====================
+    function renderAll() {
+      const latestDay = getLatestDay();
+      const cur = computeSnapshotAtDay(latestDay);
+      const prev = computeSnapshotAtDay(Math.max(0, latestDay - 1));
+
+      // Header subtitle & freeze checkboxes
+      document.getElementById('headerSubtitle').textContent = `Dual-Track Marathon · ${cur.meta.totalLecs.toLocaleString()} Lectures · ${cur.meta.netCeiling.toLocaleString()} Net Ceiling`;
+      document.getElementById('popFreezeC').checked = !!state.awayFreeze.C;
+      document.getElementById('popFreezeA').checked = !!state.awayFreeze.A;
+      document.getElementById('setFreezeC').checked = !!state.awayFreeze.C;
+      document.getElementById('setFreezeA').checked = !!state.awayFreeze.A;
+      document.getElementById('setShowActiveFrac').checked = !!state.showActiveFracInline;
+
+      renderMainBoard(cur, prev);
+      renderStatsTab(cur);
+      renderMilestonesTab(cur);
+      renderQuestsTab(cur);
+      renderBetsTab();
+      renderLoggerDropdowns();
+      renderMasterLedger();
+      renderSettingsTab();
+      renderBackupTab(cur);
+    }
+
+    // ==================== TAB 1: MAIN BOARD ====================
+    function renderMainBoard(cur, prev) {
+      document.getElementById('vsSheetTitle').textContent = `VS STATUS SHEET · DAY ${cur.day}`;
+
+      const getAutoForm = (who, p) => {
+        if (state.awayFreeze[who]) return 'Away Frozen';
+        if (p.curStreak >= 3 && p.avg7 >= p.activeAvg * 0.75) return 'On Fire';
+        if (p.avg7 >= p.dailyAvg) return 'Steady';
+        return 'Cooling';
+      };
+      const leadC = cur.C.total >= cur.A.total;
+      document.getElementById('teamCStatusTag').textContent = `${leadC ? '#1 Leader' : '#2 Challenger'} · ${state.customTags.C || getAutoForm('C', cur.C)}`;
+      document.getElementById('teamAStatusTag').textContent = `${!leadC ? '#1 Leader' : '#2 Challenger'} · ${state.customTags.A || getAutoForm('A', cur.A)}`;
+
+      // Club XP bars
+      const nextClubC = Math.ceil((cur.C.total + 0.01) / 5) * 5;
+      const clubPctC = Math.min(100, Math.round(((cur.C.total - (nextClubC - 5)) / 5) * 100));
+      document.getElementById('clubBarC').style.width = `${clubPctC}%`;
+      document.getElementById('clubTextC').textContent = `${(nextClubC - cur.C.total).toFixed(2)} pts → ${nextClubC}-Club`;
+
+      const nextClubA = Math.ceil((cur.A.total + 0.01) / 5) * 5;
+      const clubPctA = Math.min(100, Math.round(((cur.A.total - (nextClubA - 5)) / 5) * 100));
+      document.getElementById('clubBarA').style.width = `${clubPctA}%`;
+      document.getElementById('clubTextA').textContent = `${(nextClubA - cur.A.total).toFixed(2)} pts → ${nextClubA}-Club`;
+
+      // Pre-compute 3D, 7D, 15D, 1M snapshots for inline drawers
+      const snap3 = computeSnapshotAtDay(Math.max(0, cur.day - 3));
+      const snap7 = computeSnapshotAtDay(Math.max(0, cur.day - 7));
+      const snap15 = computeSnapshotAtDay(Math.max(0, cur.day - 15));
+      const snap30 = computeSnapshotAtDay(Math.max(0, cur.day - 30));
+
+      const rows = [
+        {
+          id: 'total', label: 'Total Score',
+          cVal: cur.C.total.toFixed(2), cDel: formatDelta(cur.C.total - prev.C.total),
+          aVal: cur.A.total.toFixed(2), aDel: formatDelta(cur.A.total - prev.A.total),
+          drawer: () => make4ColDrawer('Points Gained', [
+            ['3D', `+${(cur.C.total - snap3.C.total).toFixed(2)}`, `+${(cur.A.total - snap3.A.total).toFixed(2)}`],
+            ['7D', `+${(cur.C.total - snap7.C.total).toFixed(2)}`, `+${(cur.A.total - snap7.A.total).toFixed(2)}`],
+            ['15D', `+${(cur.C.total - snap15.C.total).toFixed(2)}`, `+${(cur.A.total - snap15.A.total).toFixed(2)}`],
+            ['1M', `+${(cur.C.total - snap30.C.total).toFixed(2)}`, `+${(cur.A.total - snap30.A.total).toFixed(2)}`]
+          ])
+        },
+        {
+          id: 'scoreGap', label: 'Score Gap',
+          cVal: `${cur.scoreGapC >= 0 ? '+' : ''}${cur.scoreGapC.toFixed(2)}`, cDel: formatDelta(cur.scoreGapC - prev.scoreGapC),
+          aVal: `${-cur.scoreGapC >= 0 ? '+' : ''}${(-cur.scoreGapC).toFixed(2)}`, aDel: formatDelta((-cur.scoreGapC) - (-prev.scoreGapC)),
+          drawer: () => make4ColDrawer('Historical Gap (Team C)', [
+            ['3D Ago', `${snap3.scoreGapC >= 0 ? '+' : ''}${snap3.scoreGapC.toFixed(2)}`, ''],
+            ['7D Ago', `${snap7.scoreGapC >= 0 ? '+' : ''}${snap7.scoreGapC.toFixed(2)}`, ''],
+            ['15D Ago', `${snap15.scoreGapC >= 0 ? '+' : ''}${snap15.scoreGapC.toFixed(2)}`, ''],
+            ['1M Ago', `${snap30.scoreGapC >= 0 ? '+' : ''}${snap30.scoreGapC.toFixed(2)}`, '']
+          ], true)
+        },
+        {
+          id: 'net', label: 'Net Score',
+          cVal: cur.C.net.toFixed(2), cDel: formatDelta(cur.C.net - prev.C.net),
+          aVal: cur.A.net.toFixed(2), aDel: formatDelta(cur.A.net - prev.A.net),
+          drawer: () => make4ColDrawer('Net Lectures Gained', [
+            ['3D', `+${(cur.C.net - snap3.C.net).toFixed(2)}`, `+${(cur.A.net - snap3.A.net).toFixed(2)}`],
+            ['7D', `+${(cur.C.net - snap7.C.net).toFixed(2)}`, `+${(cur.A.net - snap7.A.net).toFixed(2)}`],
+            ['15D', `+${(cur.C.net - snap15.C.net).toFixed(2)}`, `+${(cur.A.net - snap15.A.net).toFixed(2)}`],
+            ['1M', `+${(cur.C.net - snap30.C.net).toFixed(2)}`, `+${(cur.A.net - snap30.A.net).toFixed(2)}`]
+          ])
+        },
+        {
+          id: 'netGap', label: 'Net Gap',
+          cVal: `${cur.netGapC >= 0 ? '+' : ''}${cur.netGapC.toFixed(2)}`, cDel: formatDelta(cur.netGapC - prev.netGapC),
+          aVal: `${-cur.netGapC >= 0 ? '+' : ''}${(-cur.netGapC).toFixed(2)}`, aDel: formatDelta((-cur.netGapC) - (-prev.netGapC)),
+          drawer: () => make4ColDrawer('Historical Net Gap (Team C)', [
+            ['3D Ago', `${snap3.netGapC >= 0 ? '+' : ''}${snap3.netGapC.toFixed(2)}`, ''],
+            ['7D Ago', `${snap7.netGapC >= 0 ? '+' : ''}${snap7.netGapC.toFixed(2)}`, ''],
+            ['15D Ago', `${snap15.netGapC >= 0 ? '+' : ''}${snap15.netGapC.toFixed(2)}`, ''],
+            ['1M Ago', `${snap30.netGapC >= 0 ? '+' : ''}${snap30.netGapC.toFixed(2)}`, '']
+          ], true)
+        },
+        {
+          id: 'revSs', label: 'Rev + SS',
+          cVal: cur.C.revSs.toFixed(2), cDel: formatDelta(cur.C.revSs - prev.C.revSs),
+          aVal: cur.A.revSs.toFixed(2), aDel: formatDelta(cur.A.revSs - prev.A.revSs),
+          drawer: () => `
+            <div class="grid grid-cols-2 gap-2 text-[11px] num">
+              <div class="p-2 rounded bg-obsidian/90 border border-gold/20">
+                <div class="text-goldBright font-bold mb-0.5">Team C Breakdown</div>
+                <div>SS: ${cur.C.ss.toFixed(2)} (${cur.C.ssHrs}h) · Rev: ${cur.C.rev.toFixed(2)}</div>
+              </div>
+              <div class="p-2 rounded bg-obsidian/90 border border-silver/20 text-right">
+                <div class="text-silverBright font-bold mb-0.5">Team A Breakdown</div>
+                <div>SS: ${cur.A.ss.toFixed(2)} (${cur.A.ssHrs}h) · Rev: ${cur.A.rev.toFixed(2)}</div>
+              </div>
+            </div>`
+        },
+        {
+          id: 'coursePct', label: 'Course %',
+          cVal: `${cur.C.pct.toFixed(2)}%`, cDel: formatDelta(cur.C.pct - prev.C.pct, '%'),
+          aVal: `${cur.A.pct.toFixed(2)}%`, aDel: formatDelta(cur.A.pct - prev.A.pct, '%'),
+          drawer: () => `
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px] num">
+              ${state.subjects.map(p => `
+                <div class="p-1.5 rounded bg-obsidian/90 border border-gold/15 text-center">
+                  <div class="text-slate-400 font-sans">${p.name}</div>
+                  <div><span class="text-goldBright">${cur.C.parentPct[p.id] || 0}%</span> <span class="text-slate-600">|</span> <span class="text-silverBright">${cur.A.parentPct[p.id] || 0}%</span></div>
+                </div>
+              `).join('')}
+            </div>`
+        },
+        {
+          id: 'courseGap', label: 'Course Gap',
+          cVal: `${cur.pctGapC >= 0 ? '+' : ''}${cur.pctGapC.toFixed(2)}%`, cDel: formatDelta(cur.pctGapC - prev.pctGapC, '%'),
+          aVal: `${-cur.pctGapC >= 0 ? '+' : ''}${(-cur.pctGapC).toFixed(2)}%`, aDel: formatDelta((-cur.pctGapC) - (-prev.pctGapC), '%'),
+          drawer: () => make4ColDrawer('Course % Gap History', [
+            ['3D Ago', `${snap3.pctGapC >= 0 ? '+' : ''}${snap3.pctGapC.toFixed(2)}%`, ''],
+            ['7D Ago', `${snap7.pctGapC >= 0 ? '+' : ''}${snap7.pctGapC.toFixed(2)}%`, ''],
+            ['15D Ago', `${snap15.pctGapC >= 0 ? '+' : ''}${snap15.pctGapC.toFixed(2)}%`, ''],
+            ['1M Ago', `${snap30.pctGapC >= 0 ? '+' : ''}${snap30.pctGapC.toFixed(2)}%`, '']
+          ], true)
+        },
+        {
+          id: 'dailyAvg', label: 'Daily Avg',
+          cVal: cur.C.dailyAvg.toFixed(2), cDel: state.awayFreeze.C ? `<span class="text-ice text-[10px] ml-1">❄️</span>` : formatDelta(cur.C.dailyAvg - prev.C.dailyAvg),
+          aVal: cur.A.dailyAvg.toFixed(2), aDel: state.awayFreeze.A ? `<span class="text-ice text-[10px] ml-1">❄️</span>` : formatDelta(cur.A.dailyAvg - prev.A.dailyAvg),
+          drawer: () => make4ColDrawer('Daily Avg Trend', [
+            ['3D Ago', snap3.C.dailyAvg.toFixed(2), snap3.A.dailyAvg.toFixed(2)],
+            ['7D Ago', snap7.C.dailyAvg.toFixed(2), snap7.A.dailyAvg.toFixed(2)],
+            ['15D Ago', snap15.C.dailyAvg.toFixed(2), snap15.A.dailyAvg.toFixed(2)],
+            ['1M Ago', snap30.C.dailyAvg.toFixed(2), snap30.A.dailyAvg.toFixed(2)]
+          ])
+        },
+        {
+          id: 'activeAvg', label: 'Active Avg',
+          cVal: cur.C.activeAvg.toFixed(2), cDel: formatDelta(cur.C.activeAvg - prev.C.activeAvg),
+          aVal: cur.A.activeAvg.toFixed(2), aDel: formatDelta(cur.A.activeAvg - prev.A.activeAvg),
+          drawer: () => make4ColDrawer('Active Avg Trend', [
+            ['3D Ago', snap3.C.activeAvg.toFixed(2), snap3.A.activeAvg.toFixed(2)],
+            ['7D Ago', snap7.C.activeAvg.toFixed(2), snap7.A.activeAvg.toFixed(2)],
+            ['15D Ago', snap15.C.activeAvg.toFixed(2), snap15.A.activeAvg.toFixed(2)],
+            ['1M Ago', snap30.C.activeAvg.toFixed(2), snap30.A.activeAvg.toFixed(2)]
+          ])
+        },
+        {
+          id: 'avg7', label: '7-Day Avg',
+          cVal: cur.C.avg7.toFixed(2), cDel: state.awayFreeze.C ? `<span class="text-ice text-[10px] ml-1">❄️</span>` : formatDelta(cur.C.avg7 - prev.C.avg7),
+          aVal: cur.A.avg7.toFixed(2), aDel: state.awayFreeze.A ? `<span class="text-ice text-[10px] ml-1">❄️</span>` : formatDelta(cur.A.avg7 - prev.A.avg7),
+          drawer: () => make4ColDrawer('7D Form History', [
+            ['3D Ago', snap3.C.avg7.toFixed(2), snap3.A.avg7.toFixed(2)],
+            ['7D Ago', snap7.C.avg7.toFixed(2), snap7.A.avg7.toFixed(2)],
+            ['15D Ago', snap15.C.avg7.toFixed(2), snap15.A.avg7.toFixed(2)],
+            ['1M Ago', snap30.C.avg7.toFixed(2), snap30.A.avg7.toFixed(2)]
+          ])
+        },
+        {
+          id: 'eta', label: '100% ETA',
+          cVal: `~${cur.C.eta}d`, cDel: formatDelta(cur.C.eta - prev.C.eta, 'd', true),
+          aVal: `~${cur.A.eta}d`, aDel: formatDelta(cur.A.eta - prev.A.eta, 'd', true),
+          drawer: () => {
+            const c7Eta = cur.C.avg7 > 0 ? Math.ceil((cur.meta.netCeiling - cur.C.net) / cur.C.avg7) : '—';
+            const estDate = new Date(Date.now() + cur.C.eta * 86400000).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+            return `<div class="text-[11px] num flex flex-wrap justify-between gap-2 p-2 rounded bg-obsidian/90 border border-gold/15">
+              <span>C Active Pace: <strong class="text-goldBright">~${cur.C.eta}d (${estDate})</strong></span>
+              <span>C 7D Form Pace: <strong class="text-emerald-400">~${c7Eta}d</strong></span>
+              <span>A Active Pace: <strong class="text-silverBright">~${cur.A.eta}d</strong></span>
+            </div>`;
+          }
+        },
+        {
+          id: 'cushion', label: 'Lead Cushion',
+          cVal: `${cur.leadCushionC >= 0 ? '+' : ''}${cur.leadCushionC.toFixed(1)}d`, cDel: formatDelta(cur.leadCushionC - prev.leadCushionC, 'd'),
+          aVal: `${cur.leadCushionA >= 0 ? '+' : ''}${cur.leadCushionA.toFixed(1)}d`, aDel: formatDelta(cur.leadCushionA - prev.leadCushionA, 'd'),
+          drawer: () => make4ColDrawer('Lead Cushion Timeline', [
+            ['3D Ago', `${snap3.leadCushionC >= 0 ? '+' : ''}${snap3.leadCushionC.toFixed(1)}d`, ''],
+            ['7D Ago', `${snap7.leadCushionC >= 0 ? '+' : ''}${snap7.leadCushionC.toFixed(1)}d`, ''],
+            ['15D Ago', `${snap15.leadCushionC >= 0 ? '+' : ''}${snap15.leadCushionC.toFixed(1)}d`, ''],
+            ['1M Ago', `${snap30.leadCushionC >= 0 ? '+' : ''}${snap30.leadCushionC.toFixed(1)}d`, '']
+          ], true)
+        },
+        {
+          id: 'activeRate', label: 'Active Rate',
+          cVal: state.showActiveFracInline ? `${cur.C.activeRate}% (${cur.C.activeDays}/${cur.C.nonFrozenDays})` : `${cur.C.activeRate}%`,
+          cDel: state.awayFreeze.C ? `<span class="text-ice text-[10px] ml-1">❄️</span>` : formatDelta(cur.C.activeRate - prev.C.activeRate, '%'),
+          aVal: state.showActiveFracInline ? `${cur.A.activeRate}% (${cur.A.activeDays}/${cur.A.nonFrozenDays})` : `${cur.A.activeRate}%`,
+          aDel: state.awayFreeze.A ? `<span class="text-ice text-[10px] ml-1">❄️</span>` : formatDelta(cur.A.activeRate - prev.A.activeRate, '%'),
+          drawer: () => `<div class="text-[11px] num flex justify-between p-2 rounded bg-obsidian/90 border border-gold/15">
+            <span>Team C: <strong class="text-goldBright">${cur.C.activeDays}/${cur.C.nonFrozenDays}</strong> active days</span>
+            <span>Team A: <strong class="text-silverBright">${cur.A.activeDays}/${cur.A.nonFrozenDays}</strong> active days</span>
+          </div>`
+        },
+        {
+          id: 'curStreak', label: 'Active Streak',
+          cVal: `${cur.C.curStreak}d`, cDel: formatDelta(cur.C.curStreak - prev.C.curStreak, 'd'),
+          aVal: `${cur.A.curStreak}d`, aDel: formatDelta(cur.A.curStreak - prev.A.curStreak, 'd'),
+          drawer: () => `<div class="text-[11px] num flex justify-between p-2 rounded bg-obsidian/90 border border-gold/15">
+            <span>C Current: <strong class="text-goldBright">${cur.C.curStreak}d</strong></span>
+            <span>A Current: <strong class="text-silverBright">${cur.A.curStreak}d</strong></span>
+          </div>`
+        },
+        {
+          id: 'bestStreak', label: 'Best Streak',
+          cVal: `${cur.C.bestStreak}d`, cDel: formatDelta(cur.C.bestStreak - prev.C.bestStreak, 'd'),
+          aVal: `${cur.A.bestStreak}d`, aDel: formatDelta(cur.A.bestStreak - prev.A.bestStreak, 'd'),
+          drawer: () => `<div class="text-[11px] num flex justify-between p-2 rounded bg-obsidian/90 border border-gold/15">
+            <span>C All-Time Best: <strong class="text-goldBright">${cur.C.bestStreak}d</strong></span>
+            <span>A All-Time Best: <strong class="text-silverBright">${cur.A.bestStreak}d</strong></span>
+          </div>`
+        },
+        {
+          id: 'careerHigh', label: 'Career High',
+          cVal: cur.C.careerHigh.pts.toFixed(2), cDel: formatDelta(cur.C.careerHigh.pts - prev.C.careerHigh.pts),
+          aVal: cur.A.careerHigh.pts.toFixed(2), aDel: formatDelta(cur.A.careerHigh.pts - prev.A.careerHigh.pts),
+          drawer: () => `<div class="text-[11px] flex justify-between gap-2 p-2 rounded bg-obsidian/90 border border-gold/15">
+            <span>C PB: <strong class="text-goldBright num">${cur.C.careerHigh.pts.toFixed(2)}</strong> (Day ${cur.C.careerHigh.day})</span>
+            <span>A PB: <strong class="text-silverBright num">${cur.A.careerHigh.pts.toFixed(2)}</strong> (Day ${cur.A.careerHigh.day})</span>
+          </div>`
+        },
+        {
+          id: 'h2h', label: 'Daily H2H',
+          cVal: `${cur.C.h2hWins} W`, cDel: formatDelta(cur.C.h2hWins - prev.C.h2hWins, ''),
+          aVal: `${cur.A.h2hWins} W`, aDel: formatDelta(cur.A.h2hWins - prev.A.h2hWins, ''),
+          drawer: () => make4ColDrawer('Daily H2H Wins (C vs A)', [
+            ['3D', `${cur.C.h2hWins - snap3.C.h2hWins}`, `${cur.A.h2hWins - snap3.A.h2hWins}`],
+            ['7D', `${cur.C.h2hWins - snap7.C.h2hWins}`, `${cur.A.h2hWins - snap7.A.h2hWins}`],
+            ['15D', `${cur.C.h2hWins - snap15.C.h2hWins}`, `${cur.A.h2hWins - snap15.A.h2hWins}`],
+            ['All', `${cur.C.h2hWins}`, `${cur.A.h2hWins}`]
+          ])
+        }
+      ];
+
+      document.getElementById('vsStatusRows').innerHTML = rows.map(r => {
+        const isOpen = openDrawers.has(r.id);
+        return `
+          <div class="stat-row">
+            <div onclick="toggleStatDrawer('${r.id}')" class="grid grid-cols-12 items-center py-1.5 px-1 cursor-pointer select-none">
+              <div class="col-span-4 text-left num text-xs sm:text-[13px] font-medium text-white whitespace-nowrap">${r.cVal}${r.cDel}</div>
+              <div class="col-span-4 text-center text-[11px] sm:text-xs text-slate-300 flex items-center justify-center gap-1">
+                <span>${r.label}</span>
+                <span class="text-gold/55 text-[10px]">${isOpen ? '▾' : '›'}</span>
+              </div>
+              <div class="col-span-4 text-right num text-xs sm:text-[13px] font-medium text-slate-200 whitespace-nowrap">${r.aVal}${r.aDel}</div>
+            </div>
+            ${isOpen ? `<div class="px-2 pb-2.5 pt-1 bg-amber-950/15 border-t border-gold/10">${r.drawer()}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      // RPG Status Effect Slots
+      const buildSlots = (who, p) => {
+        const slots = [];
+        if (p.curStreak >= 3) slots.push({ icon: '🔥', tip: `${who === 'C' ? 'Team C' : 'Team A'} Hot Streak: ${p.curStreak} active days in a row!` });
+        if (p.avg7 > p.activeAvg && p.avg7 > 0) slots.push({ icon: '👑', tip: `${who === 'C' ? 'Team C' : 'Team A'} Peak Form: 7D Avg (${p.avg7}) exceeds Active Avg (${p.activeAvg})` });
+        if (p.careerHigh.day >= cur.day - 7 && p.careerHigh.pts > 0) slots.push({ icon: '⚔️', tip: `Record Holder: Set Career High (${p.careerHigh.pts}) on Day ${p.careerHigh.day}` });
+        if (state.awayFreeze[who]) slots.push({ icon: '❄️', tip: `${who === 'C' ? 'Team C' : 'Team A'} Away Shield: Averages frozen while away` });
+        if (slots.length === 0) slots.push({ icon: '🛡️', tip: `${who === 'C' ? 'Team C' : 'Team A'} Ready for battle` });
+        return slots.map(s => `<button onclick="showSlotTip('${s.tip.replace(/'/g, "\\'")}')" class="rpg-slot rounded flex items-center justify-center text-xs" title="${s.tip}">${s.icon}</button>`).join('');
+      };
+      document.getElementById('slotsTeamC').innerHTML = buildSlots('C', cur.C);
+      document.getElementById('slotsTeamA').innerHTML = buildSlots('A', cur.A);
+
+      // Right Panel 1: 6-Axis Radar Chart
+      drawRadarChart(cur);
+
+      // Right Panel 2: Active Quest Strip
+      const aq = state.quests.find(q => q.id === state.activeQuestId && !q.archived) || state.quests[0];
+      if (aq) {
+        const qRows = state.ledger.filter(r => r.day >= aq.startDay && r.day <= aq.endDay);
+        const qScore = Number(qRows.reduce((s, r) => s + r.C.lec + r.C.rev + r.C.ss, 0).toFixed(2));
+        const qTotDays = aq.endDay - aq.startDay + 1;
+        document.getElementById('questStripTier').textContent = `${getTierInfo(qScore).name} ›`;
+        document.getElementById('questStripTitle').textContent = `${aq.title.toUpperCase()} · Day ${qRows.length}/${qTotDays} · ${qScore.toFixed(2)} / ${aq.targetPts} pts`;
+        document.getElementById('questStripBar').style.width = `${Math.min(100, (qScore / aq.targetPts) * 100)}%`;
+      }
+
+      // Right Panel 3: Course % Race Timeline + Integrated 7D Momentum Bar
+      drawRaceMiniChart(cur);
+      renderMomentumBar(cur);
+    }
+
+    function make4ColDrawer(title, cols, singleVal = false) {
+      return `
+        <div class="grid grid-cols-4 gap-1.5 text-[10px] num">
+          ${cols.map(([lbl, cV, aV]) => `
+            <div class="p-1.5 rounded bg-obsidian/90 border border-gold/15 text-center">
+              <div class="text-slate-400 font-sans text-[9px]">${lbl}</div>
+              ${singleVal
+                ? `<div class="text-goldBright font-semibold">${cV}</div>`
+                : `<div><span class="text-goldBright">${cV}</span> <span class="text-slate-600">|</span> <span class="text-silverBright">${aV}</span></div>`}
+            </div>
+          `).join('')}
+        </div>`;
+    }
+
+    function toggleStatDrawer(id) {
+      if (openDrawers.has(id)) openDrawers.delete(id);
+      else openDrawers.add(id);
+      renderAll();
+    }
+
+    function showSlotTip(msg) {
+      document.getElementById('slotTooltip').textContent = msg;
+    }
+
+    function drawRadarChart(cur) {
+      const ctx = document.getElementById('chartRadar').getContext('2d');
+      if (charts.radar) charts.radar.destroy();
+      const labels = ['Course %', 'Math', 'English', 'Revision', 'GK', 'Reasoning'];
+      const dataC = [cur.C.pct, cur.C.parentPct.math || 0, cur.C.parentPct.eng || 0, cur.C.revMasteryPct, cur.C.parentPct.gk || 0, cur.C.parentPct.reas || 0];
+      const dataA = [cur.A.pct, cur.A.parentPct.math || 0, cur.A.parentPct.eng || 0, cur.A.revMasteryPct, cur.A.parentPct.gk || 0, cur.A.parentPct.reas || 0];
+      const maxVal = Math.max(25, ...dataC, ...dataA);
+
+      charts.radar = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Team C', data: dataC, borderColor: '#e5c67a', backgroundColor: 'rgba(212, 180, 106, 0.22)', borderWidth: 2, pointBackgroundColor: '#e5c67a', pointRadius: 2.5 },
+            { label: 'Team A', data: dataA, borderColor: '#9cb2c9', backgroundColor: 'rgba(156, 178, 201, 0.14)', borderWidth: 1.8, pointBackgroundColor: '#cbd5e1', pointRadius: 2.5 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            r: {
+              min: 0, max: Math.ceil(maxVal / 5) * 5,
+              ticks: { display: false },
+              grid: { color: 'rgba(200, 169, 106, 0.16)' },
+              angleLines: { color: 'rgba(200, 169, 106, 0.16)' },
+              pointLabels: { color: '#cbd5e1', font: { size: 11, family: 'Inter' } }
+            }
+          }
+        }
+      });
+    }
+
+    function drawRaceMiniChart(cur) {
+      document.getElementById('raceEndpoints').innerHTML = `
+        <span class="px-1.5 py-0.5 rounded bg-amber-950/60 border border-gold/40 text-goldBright font-bold">${cur.C.pct.toFixed(2)}%</span>
+        <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-silver/40 text-silverBright font-bold">${cur.A.pct.toFixed(2)}%</span>`;
+      const ctx = document.getElementById('chartRaceMini').getContext('2d');
+      if (charts.raceMini) charts.raceMini.destroy();
+
+      const labels = ['D0', ...cur.C.dailySeries.map(x => `D${x.day}`)];
+      const cPct0 = Number(((state.baseline.C.total / cur.meta.netCeiling) * 100).toFixed(2));
+      const aPct0 = Number(((state.baseline.A.total / cur.meta.netCeiling) * 100).toFixed(2));
+      const cData = [cPct0, ...cur.C.dailySeries.map(x => x.pct)];
+      const aData = [aPct0, ...cur.A.dailySeries.map(x => x.pct)];
+
+      charts.raceMini = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Team C %', data: cData, borderColor: '#e5c67a', backgroundColor: 'rgba(212, 180, 106, 0.12)', fill: true, tension: 0.3, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4 },
+            { label: 'Team A %', data: aData, borderColor: '#9cb2c9', borderWidth: 1.8, tension: 0.3, pointRadius: 0, pointHoverRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { grid: { color: 'rgba(200, 169, 106, 0.1)' }, ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => v + '%' } },
+            x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 10 }, maxTicksLimit: 6 } }
+          }
+        }
+      });
+    }
+
+    function renderMomentumBar(cur) {
+      let cVal = 0, aVal = 0;
+      if (momentumMode === '7d') {
+        cVal = cur.C.dailySeries.slice(-7).reduce((s, x) => s + x.tot, 0);
+        aVal = cur.A.dailySeries.slice(-7).reduce((s, x) => s + x.tot, 0);
+        document.getElementById('momModeBtn').textContent = '7D MOMENTUM ⇄';
+      } else {
+        cVal = cur.C.total; aVal = cur.A.total;
+        document.getElementById('momModeBtn').textContent = 'ALL-TIME SHARE ⇄';
+      }
+      const sum = cVal + aVal || 1;
+      const cPct = Math.round((cVal / sum) * 100);
+      const aPct = 100 - cPct;
+      document.getElementById('momLeftLbl').textContent = `Team C · ${cPct}%`;
+      document.getElementById('momRightLbl').textContent = `${aPct}% · Team A`;
+      document.getElementById('momBarC').style.width = `${cPct}%`;
+      document.getElementById('momBarA').style.width = `${aPct}%`;
+    }
+
+    function toggleMomentumMode() {
+      momentumMode = momentumMode === '7d' ? 'all' : '7d';
+      renderMomentumBar(computeSnapshotAtDay(getLatestDay()));
+    }
+
+    // ==================== TAB 2: STATS & GRAPHS ====================
+    function setStatsWindow(win) {
+      statsWindow = win;
+      document.querySelectorAll('.win-btn').forEach(b => b.classList.toggle('subtab-active', parseInt(b.dataset.win) === win));
+      renderStatsTab(computeSnapshotAtDay(getLatestDay()));
+    }
+
+    function renderStatsTab(cur) {
+      if (!cur) cur = computeSnapshotAtDay(getLatestDay());
+      const who = document.getElementById('statsCompFilter').value;
+      const series = cur[who].dailySeries;
+      const slice = statsWindow >= series.length ? series : series.slice(-statsWindow);
+      const prevSlice = statsWindow < series.length ? series.slice(Math.max(0, series.length - statsWindow * 2), series.length - statsWindow) : [];
+
+      const sumF = (arr, f) => Number(arr.reduce((s, x) => s + x[f], 0).toFixed(2));
+      const tot = sumF(slice, 'tot'), lec = sumF(slice, 'lec'), revSs = Number((sumF(slice, 'rev') + sumF(slice, 'ss')).toFixed(2));
+      const active = slice.filter(x => x.tot > 0).length;
+      const nonFrz = slice.filter(x => !x.frozen).length || 1;
+      const prevTot = sumF(prevSlice, 'tot');
+      const diff = Number((tot - prevTot).toFixed(2));
+
+      document.getElementById('statsKpiGrid').innerHTML = `
+        <div class="rpg-card rounded-xl p-3.5"><div class="text-[10px] text-slate-400 uppercase">Window Total</div><div class="text-xl font-bold text-goldBright num mt-1">+${tot.toFixed(2)}</div></div>
+        <div class="rpg-card rounded-xl p-3.5"><div class="text-[10px] text-slate-400 uppercase">Net Lectures</div><div class="text-xl font-bold text-white num mt-1">+${lec.toFixed(2)}</div></div>
+        <div class="rpg-card rounded-xl p-3.5"><div class="text-[10px] text-slate-400 uppercase">Rev + SS</div><div class="text-xl font-bold text-silverBright num mt-1">+${revSs.toFixed(2)}</div></div>
+        <div class="rpg-card rounded-xl p-3.5"><div class="text-[10px] text-slate-400 uppercase">Active / Overall Avg</div><div class="text-xl font-bold text-white num mt-1">${active ? (tot / active).toFixed(2) : '0.00'} <span class="text-xs text-slate-400">/ ${(tot / nonFrz).toFixed(2)}</span></div></div>
+        <div class="rpg-card rounded-xl p-3.5"><div class="text-[10px] text-slate-400 uppercase">vs Prev Period</div><div class="text-xl font-bold num mt-1 ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${prevSlice.length ? (diff >= 0 ? '+' : '') + diff.toFixed(2) : '—'}</div></div>
+      `;
+
+      // 1. Stacked Daily Output
+      drawStdChart('chartStatsStacked', 'bar', {
+        labels: slice.map(x => `D${x.day}`),
+        datasets: [
+          { label: 'Net Lec', data: slice.map(x => x.lec), backgroundColor: '#d4b46a', stack: 'a' },
+          { label: 'Rev', data: slice.map(x => x.rev), backgroundColor: '#9cb2c9', stack: 'a' },
+          { label: 'SS', data: slice.map(x => x.ss), backgroundColor: '#64748b', stack: 'a' }
+        ]
+      });
+
+      // 2. Cumulative Total Points Race
+      drawStdChart('chartStatsCum', 'line', {
+        labels: cur.C.dailySeries.map(x => `D${x.day}`),
+        datasets: [
+          { label: 'Team C', data: cur.C.dailySeries.map(x => x.cumTot), borderColor: '#e5c67a', backgroundColor: 'rgba(212,180,106,0.1)', fill: true, tension: 0.25, pointRadius: 1.5 },
+          { label: 'Team A', data: cur.A.dailySeries.map(x => x.cumTot), borderColor: '#9cb2c9', borderDash: [4, 4], tension: 0.25, pointRadius: 1.5 }
+        ]
+      });
+
+      // 3. Pace-to-100%
+      const rem = Math.max(0, cur.meta.netCeiling - cur[who].net);
+      const paces = [4, 6, 8, 10, 12, 15];
+      drawStdChart('chartStatsPace', 'bar', {
+        labels: paces.map(p => `${p} pts/d`),
+        datasets: [{ label: 'Days to 100%', data: paces.map(p => Math.ceil(rem / p)), backgroundColor: '#d4b46a', borderRadius: 4 }]
+      });
+
+      // 4. Parent Subject Contribution
+      const ctxSub = document.getElementById('chartStatsSub').getContext('2d');
+      if (charts.chartStatsSub) charts.chartStatsSub.destroy();
+      charts.chartStatsSub = new Chart(ctxSub, {
+        type: 'doughnut',
+        data: {
+          labels: state.subjects.map(p => p.name),
+          datasets: [{ data: state.subjects.map(p => cur[who].parentPct[p.id] || 0), backgroundColor: ['#e5c67a', '#9cb2c9', '#34d399', '#f59e0b', '#a855f7'], borderWidth: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } } }
+      });
+    }
+
+    function drawStdChart(id, type, data) {
+      const ctx = document.getElementById(id).getContext('2d');
+      if (charts[id]) charts[id].destroy();
+      charts[id] = new Chart(ctx, {
+        type, data,
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: 'rgba(200,169,106,0.1)' }, ticks: { color: '#94a3b8' } },
+            x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+          }
+        }
+      });
+    }
+
+    // ==================== TAB 3: MILESTONES, VAULT & HOF ====================
+    function switchMsSub(id) {
+      document.querySelectorAll('.ms-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`ms-${id}`).classList.remove('hidden');
+      document.querySelectorAll('.ms-sub').forEach(b => b.classList.toggle('subtab-active', b.dataset.ms === id));
+    }
+
+    function renderMilestonesTab(cur) {
+      // Vault Pills (all leaves grouped)
+      const leaves = getAllLeaves();
+      if (!leaves.find(l => l.id === activeVaultLeafId)) activeVaultLeafId = leaves[0]?.id;
+      document.getElementById('vaultPills').innerHTML = leaves.map(l => {
+        const units = state.vault[l.id] || [];
+        const done = units.reduce((s, u) => s + u.lectures.filter(x => x.progress >= 1).length, 0);
+        const lbl = l.parentId !== l.id ? `${l.parentName} › ${l.name}` : l.name;
+        return `<button onclick="activeVaultLeafId='${l.id}';renderMilestonesTab(computeSnapshotAtDay(getLatestDay()))" class="px-3 py-1 rounded-lg text-xs font-semibold border ${activeVaultLeafId === l.id ? 'subtab-active' : 'bg-obsidian border-gold/20 text-slate-300'}">${lbl} <span class="num text-[10px] text-gold/80">(${done}/${l.totalLecs})</span></button>`;
+      }).join('');
+
+      const units = state.vault[activeVaultLeafId] || [];
+      document.getElementById('vaultContent').innerHTML = units.length === 0
+        ? `<div class="rpg-card rounded-xl p-5 text-xs text-slate-400">No units created yet for this subject. Click "+ Add Unit" above.</div>`
+        : units.map(u => `
+          <div class="rpg-card rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <input type="text" value="${u.name}" onchange="renameVaultUnit('${activeVaultLeafId}','${u.id}',this.value)" class="bg-obsidian border border-gold/25 rounded-lg px-2.5 py-1 text-xs font-bold text-goldBright" />
+              <button onclick="toggleVaultUnitDone('${activeVaultLeafId}','${u.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${u.completed ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300' : 'bg-obsidian border-gold/25 text-slate-300'}">
+                ${u.completed ? '✅ Completed' : 'Mark Completed'}
+              </button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2">
+              ${u.lectures.map(l => `
+                <div class="p-2 rounded-lg bg-obsidian border ${l.progress >= 1 ? 'border-emerald-500/35' : 'border-gold/15'} space-y-1">
+                  <div class="flex justify-between text-[11px] num font-bold">
+                    <span>Lec ${l.num}</span>
+                    <span class="${l.progress >= 1 ? 'text-emerald-400' : 'text-goldBright'}">${l.progress >= 1 ? '✅ 1.0' : l.progress.toFixed(2)}</span>
+                  </div>
+                  <div class="flex gap-1 text-[9px] num">
+                    <span class="px-1 rounded ${l.revisions.length >= 1 ? 'bg-amber-900/60 text-goldBright' : 'bg-surface text-slate-500'}">R1</span>
+                    <span class="px-1 rounded ${l.revisions.length >= 2 ? 'bg-amber-900/60 text-goldBright' : 'bg-surface text-slate-500'}">R2</span>
+                    <span class="px-1 rounded ${l.revisions.length >= 3 ? 'bg-amber-900/60 text-goldBright' : 'bg-surface text-slate-500'}">R3</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+
+      // Milestones Tables
+      const ptsT = [200, 225, 250, 275, 285, 300, 350, 500, 1000, cur.meta.netCeiling];
+      const pctT = [10, 12.5, 15, 20, 25, 35, 50, 75, 100];
+      const findHit = (series, field, target, curVal) => {
+        const hit = series.find(x => x[field] >= target);
+        if (hit) return `<span class="text-emerald-400 font-bold">Day ${hit.day}</span>`;
+        return `<span class="text-slate-400">-${(target - curVal).toFixed(2)}</span>`;
+      };
+      document.getElementById('msPtsBody').innerHTML = ptsT.map(t => `<tr><td class="py-1.5 font-bold text-white">${t} pts</td><td class="py-1.5">${findHit(cur.C.dailySeries, 'cumTot', t, cur.C.total)}</td><td class="py-1.5">${findHit(cur.A.dailySeries, 'cumTot', t, cur.A.total)}</td></tr>`).join('');
+      document.getElementById('msPctBody').innerHTML = pctT.map(t => `<tr><td class="py-1.5 font-bold text-goldBright">${t}%</td><td class="py-1.5">${findHit(cur.C.dailySeries, 'pct', t, cur.C.pct)}</td><td class="py-1.5">${findHit(cur.A.dailySeries, 'pct', t, cur.A.pct)}</td></tr>`).join('');
+
+      // HoF
+      document.getElementById('hofCards').innerHTML = `
+        <div class="rpg-card rounded-xl p-3.5"><div class="text-[10px] text-slate-400 uppercase">Career High (C)</div><div class="text-xl font-bold text-goldBright num mt-1">${cur.C.careerHigh.pts.toFixed(2)}</div><div class="text-[10px] text-slate-500">Day ${cur.C.careerHigh.day}</div></div>
+        <div class="rpg-card rounded-xl p-3.5"><div class="text-[10px] text-slate-400 uppercase">Best Streak (C)</div><div class="text-xl font-bold text-white num mt-1">${cur.C.bestStreak}d</div></div>
+        <div class="rpg-card rounded-xl p-3.5"><div class="text-[10px] text-slate-400 uppercase">Career High (A)</div><div class="text-xl font-bold text-silverBright num mt-1">${cur.A.careerHigh.pts.toFixed(2)}</div><div class="text-[10px] text-slate-500">Day ${cur.A.careerHigh.day}</div></div>
+        <div class="rpg-card rounded-xl p-3.5"><div class="text-[10px] text-slate-400 uppercase">Daily H2H Leader</div><div class="text-xl font-bold text-emerald-400 num mt-1">${cur.C.h2hWins}–${cur.A.h2hWins}</div></div>
+        <div class="rpg-card rounded-xl p-3.5"><div class="text-[10px] text-slate-400 uppercase">Records Logged</div><div class="text-xl font-bold text-gold num mt-1">${state.hofFeed.length}</div></div>
+      `;
+      document.getElementById('hofFeed').innerHTML = state.hofFeed.map(f => `<div class="p-2.5 rounded-lg bg-obsidian border border-gold/15 flex justify-between"><span>${f.msg}</span><span class="text-slate-500 num">D${f.day}</span></div>`).join('');
+    }
+
+    function renameVaultUnit(leafId, uId, val) {
+      const u = (state.vault[leafId] || []).find(x => x.id === uId);
+      if (u && val.trim()) { u.name = val.trim(); saveState(); renderLoggerDropdowns(); showToast('✏️ Unit renamed (ID-safe)', 'gold'); }
+    }
+    function toggleVaultUnitDone(leafId, uId) {
+      const u = (state.vault[leafId] || []).find(x => x.id === uId);
+      if (u) { u.completed = !u.completed; saveState(); renderAll(); }
+    }
+    function openAddUnitModal() { openModal('addUnitModal'); }
+    function confirmAddUnit() {
+      const name = document.getElementById('newUnitName').value.trim();
+      const cnt = parseInt(document.getElementById('newUnitCount').value) || 10;
+      if (!name) return;
+      if (!state.vault[activeVaultLeafId]) state.vault[activeVaultLeafId] = [];
+      state.vault[activeVaultLeafId].push({ id: 'u-' + Date.now(), name, completed: false, lectures: makeLecs(cnt, 0) });
+      document.getElementById('newUnitName').value = '';
+      closeModal('addUnitModal'); saveState(); renderAll(); showToast(`📚 Added "${name}"`, 'gold');
+    }
+
+    // ==================== TAB 4: QUESTS ====================
+    function renderQuestsTab() {
+      const active = state.quests.filter(q => !q.archived);
+      const archived = state.quests.filter(q => q.archived);
+      if (!active.find(q => q.id === state.activeQuestId) && active.length) state.activeQuestId = active[0].id;
+
+      document.getElementById('questPills').innerHTML = active.map(q => `<button onclick="state.activeQuestId='${q.id}';saveState();renderQuestsTab()" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${q.id === state.activeQuestId ? 'subtab-active' : 'bg-obsidian border-gold/20 text-slate-300'}">${q.title}</button>`).join('');
+      document.getElementById('questArchiveCount').textContent = archived.length;
+      document.getElementById('questArchiveList').innerHTML = archived.length ? archived.map(q => `<div class="p-2 rounded bg-obsidian flex justify-between"><span>${q.title}</span><button onclick="qRestore('${q.id}')" class="text-goldBright font-bold">Restore</button></div>`).join('') : '<div class="text-slate-500">None</div>';
+
+      const q = state.quests.find(x => x.id === state.activeQuestId);
+      if (!q) { document.getElementById('questBody').innerHTML = ''; return; }
+      const qRows = state.ledger.filter(r => r.day >= q.startDay && r.day <= q.endDay).sort((a, b) => a.day - b.day);
+      const qScore = Number(qRows.reduce((s, r) => s + r.C.lec + r.C.rev + r.C.ss, 0).toFixed(2));
+      const totDays = q.endDay - q.startDay + 1;
+      const remDays = Math.max(0, totDays - qRows.length);
+      const rank = getTierInfo(qScore);
+      const mathsSpent = Number(qRows.reduce((s, r) => s + (r.C.items || []).filter(i => i.parentId === 'math').reduce((a, b) => a + b.pts, 0), 0).toFixed(2));
+
+      let cursor = q.startDay;
+      const blocksHtml = (q.blockSplits || [3, 3, 3, 1]).map((len, i) => {
+        const s = cursor, e = cursor + len - 1; cursor += len;
+        const sum = Number(qRows.filter(r => r.day >= s && r.day <= e).reduce((a, r) => a + r.C.lec + r.C.rev + r.C.ss, 0).toFixed(2));
+        return `<div class="rpg-card rounded-xl p-3.5"><div class="text-[10px] text-slate-400 uppercase">Block ${i + 1} (D${s}–D${e})</div><div class="text-xl font-bold text-goldBright num mt-1">${sum.toFixed(2)} pts</div></div>`;
+      }).join('');
+
+      document.getElementById('questBody').innerHTML = `
+        <div class="rpg-card rounded-xl p-5 space-y-3 border-gold/40">
+          <div class="flex flex-wrap justify-between gap-2">
+            <div>
+              <div class="text-[11px] text-gold uppercase font-semibold">Days ${q.startDay}–${q.endDay} · ${qRows.length}/${totDays} Complete</div>
+              <h2 class="font-rpg text-xl font-bold text-white mt-0.5">${rank.name} — <span class="text-goldBright num">${qScore.toFixed(2)} / ${q.targetPts}</span></h2>
+            </div>
+            <div class="text-right text-xs num">
+              <div class="text-slate-400">Maths Cap: <strong class="${mathsSpent >= q.mathsCap ? 'text-rose-400' : 'text-emerald-400'}">${mathsSpent.toFixed(2)} / ${q.mathsCap}</strong></div>
+              <div class="text-slate-400">Norms Unlocked: <strong class="text-goldBright">${(q.norms || []).length} / 3</strong></div>
+            </div>
+          </div>
+          <div class="w-full h-3 rounded-full bg-obsidian border border-gold/25 overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-amber-700 via-gold to-goldBright" style="width:${Math.min(100, (qScore / q.targetPts) * 100)}%"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${blocksHtml}</div>
+        <div class="rpg-card rounded-xl p-4 space-y-2">
+          <div class="flex justify-between text-xs font-bold"><span class="text-goldBright">🎚️ What-If Daily Pace Simulator</span><span id="qWhatIfLbl" class="num text-white">7.00 pts/day</span></div>
+          <input id="qWhatIfSlider" type="range" min="2" max="15" step="0.25" value="7" oninput="updateQuestWhatIf(${qScore},${remDays})" class="w-full accent-amber-500" />
+          <div id="qWhatIfOut" class="text-xs text-slate-300 num"></div>
+        </div>
+      `;
+      updateQuestWhatIf(qScore, remDays);
+    }
+
+    function updateQuestWhatIf(score, rem) {
+      const r = parseFloat(document.getElementById('qWhatIfSlider').value) || 7;
+      document.getElementById('qWhatIfLbl').textContent = `${r.toFixed(2)} pts/day`;
+      const proj = Number((score + r * rem).toFixed(2));
+      document.getElementById('qWhatIfOut').innerHTML = `Projected Finish: <strong class="text-goldBright">${proj.toFixed(2)} pts</strong> → <strong class="text-white">${getTierInfo(proj).name}</strong>`;
+    }
+    function qRestore(id) { const q = state.quests.find(x => x.id === id); if (q) { q.archived = false; state.activeQuestId = id; saveState(); renderQuestsTab(); } }
+    function openQuestModal(mode) {
+      questModalMode = mode;
+      const q = state.quests.find(x => x.id === state.activeQuestId);
+      document.getElementById('questModalTitle').textContent = mode === 'new' ? 'NEW QUEST' : 'EDIT QUEST RULES';
+      document.getElementById('qmTitle').value = mode === 'new' ? 'Sprint Quest 2' : (q?.title || '');
+      document.getElementById('qmStart').value = mode === 'new' ? getLatestDay() + 1 : (q?.startDay || 17);
+      document.getElementById('qmEnd').value = mode === 'new' ? getLatestDay() + 10 : (q?.endDay || 26);
+      document.getElementById('qmTarget').value = mode === 'new' ? 100 : (q?.targetPts || 100.01);
+      document.getElementById('qmMathsCap').value = mode === 'new' ? 0 : (q?.mathsCap || 10.54);
+      document.getElementById('qmBlocks').value = mode === 'new' ? '3,3,3,1' : (q?.blockSplits || [3, 3, 3, 1]).join(',');
+      document.getElementById('qmArchiveBtn').classList.toggle('hidden', mode === 'new');
+      openModal('questModal');
+    }
+    function saveQuestModal() {
+      const payload = {
+        title: document.getElementById('qmTitle').value.trim() || 'Custom Quest',
+        startDay: parseInt(document.getElementById('qmStart').value) || 1,
+        endDay: parseInt(document.getElementById('qmEnd').value) || 10,
+        targetPts: parseFloat(document.getElementById('qmTarget').value) || 100,
+        mathsCap: parseFloat(document.getElementById('qmMathsCap').value) || 0,
+        blockSplits: document.getElementById('qmBlocks').value.split(',').map(x => parseInt(x.trim())).filter(x => x > 0)
+      };
+      if (questModalMode === 'new') {
+        const nq = { id: 'q-' + Date.now(), norms: [], archived: false, ...payload };
+        state.quests.push(nq); state.activeQuestId = nq.id;
+      } else {
+        const q = state.quests.find(x => x.id === state.activeQuestId);
+        if (q) Object.assign(q, payload);
+      }
+      closeModal('questModal'); saveState(); renderAll(); showToast('⚔️ Quest saved!', 'gold');
+    }
+    function archiveActiveQuest() {
+      const q = state.quests.find(x => x.id === state.activeQuestId);
+      if (q) { q.archived = true; closeModal('questModal'); saveState(); renderAll(); }
+    }
+
+    // ==================== TAB 5: BOOTH & BETS ====================
+    function renderBetsTab() {
+      const r = state.boothRecord;
+      document.getElementById('betCWL').textContent = `${r.cW}–${r.cL}`;
+      document.getElementById('betAWL').textContent = `${r.aW}–${r.aL}`;
+      document.getElementById('betCUnits').textContent = `${r.cUnits >= 0 ? '+' : ''}${r.cUnits.toFixed(2)}u`;
+      document.getElementById('betAUnits').textContent = `${r.aUnits >= 0 ? '+' : ''}${r.aUnits.toFixed(2)}u`;
+      document.getElementById('betCRoi').textContent = `${r.cStaked ? ((r.cUnits / r.cStaked) * 100).toFixed(1) : '0.0'}% ROI`;
+      document.getElementById('betARoi').textContent = `${r.aStaked ? ((r.aUnits / r.aStaked) * 100).toFixed(1) : '0.0'}% ROI`;
+
+      const active = state.bets.filter(b => b.status === 'active');
+      const settled = state.bets.filter(b => b.status !== 'active');
+      document.getElementById('activeBetsCount').textContent = `${active.length} Open`;
+
+      document.getElementById('activeBetsGrid').innerHTML = active.map(b => `
+        <div class="p-3.5 rounded-xl bg-obsidian border border-gold/25 space-y-2.5">
+          <div class="flex justify-between text-xs font-bold text-white"><span>${b.title}</span><span class="num text-gold">${b.stake}u</span></div>
+          <div class="grid grid-cols-2 gap-2 text-[11px]">
+            <div class="p-2 rounded bg-surface border border-gold/20"><div class="text-goldBright font-bold">C Booth</div><div class="num">${b.cPick} (${b.cOdds}x)</div></div>
+            <div class="p-2 rounded bg-surface border border-silver/20"><div class="text-silverBright font-bold">A Booth</div><div class="num">${b.aPick} (${b.aOdds}x)</div></div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
+            <button onclick="settleBet('${b.id}','C')" class="py-1 rounded bg-amber-950/60 border border-gold/40 text-goldBright">C Won</button>
+            <button onclick="settleBet('${b.id}','A')" class="py-1 rounded bg-slate-800 border border-silver/40 text-silverBright">A Won</button>
+            <button onclick="settleBet('${b.id}','push')" class="py-1 rounded bg-obsidian border border-slate-700 text-slate-400">Push</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('settledBetsList').innerHTML = settled.length
+        ? [...settled].reverse().map(b => `<div class="p-2 rounded bg-obsidian border border-gold/15 flex justify-between"><span>${b.title}</span><span class="font-bold text-goldBright">${b.winner === 'C' ? 'C Booth' : b.winner === 'A' ? 'A Booth' : 'Push'}</span></div>`).join('')
+        : '<div class="text-slate-500">No settled tickets yet.</div>';
+    }
+
+    function settleBet(id, winner) {
+      const b = state.bets.find(x => x.id === id); if (!b) return;
+      b.status = 'settled'; b.winner = winner;
+      const r = state.boothRecord;
+      if (winner === 'C') { r.cW++; r.aL++; r.cUnits = Number((r.cUnits + (b.cOdds - 1) * b.stake).toFixed(2)); r.aUnits = Number((r.aUnits - b.stake).toFixed(2)); r.cStaked += b.stake; r.aStaked += b.stake; }
+      else if (winner === 'A') { r.aW++; r.cL++; r.aUnits = Number((r.aUnits + (b.aOdds - 1) * b.stake).toFixed(2)); r.cUnits = Number((r.cUnits - b.stake).toFixed(2)); r.cStaked += b.stake; r.aStaked += b.stake; }
+      saveState(); renderBetsTab(); showToast(`🎰 Settled: ${winner}`, 'gold');
+    }
+
+    function addBet() {
+      const title = document.getElementById('nbTitle').value.trim(); if (!title) return;
+      state.bets.push({
+        id: 'b-' + Date.now(), title,
+        cPick: document.getElementById('nbCPick').value.trim() || 'UNDER', cOdds: parseFloat(document.getElementById('nbCOdds').value) || 1.9,
+        aPick: document.getElementById('nbAPick').value.trim() || 'OVER', aOdds: parseFloat(document.getElementById('nbAOdds').value) || 2.1,
+        stake: parseFloat(document.getElementById('nbStake').value) || 1, status: 'active', winner: null
+      });
+      ['nbTitle', 'nbCPick', 'nbCOdds', 'nbAPick', 'nbAOdds'].forEach(i => document.getElementById(i).value = '');
+      saveState(); renderBetsTab(); showToast('🔒 Ticket locked!', 'gold');
+    }
+
+    // ==================== TAB 6: ⋯ MENU (LOGGER, LEDGER, SETTINGS, BACKUP) ====================
+    function switchMenuSub(sub) {
+      document.querySelectorAll('.menu-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`menu-${sub}`).classList.remove('hidden');
+      document.querySelectorAll('.menu-sub').forEach(b => b.classList.toggle('subtab-active', b.dataset.menu === sub));
+    }
+
+    // --- LOGGER ---
+    function renderLoggerDropdowns() {
+      document.getElementById('logDay').value = getLatestDay() + 1;
+      document.getElementById('logSsRate').textContent = state.ssRate.toFixed(2);
+      const pOpts = state.subjects.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      const lp = document.getElementById('lecParentSel'), rp = document.getElementById('revParentSel');
+      const prevLp = lp.value || state.subjects[0].id, prevRp = rp.value || state.subjects[0].id;
+      lp.innerHTML = pOpts; lp.value = state.subjects.some(s => s.id === prevLp) ? prevLp : state.subjects[0].id;
+      rp.innerHTML = pOpts; rp.value = state.subjects.some(s => s.id === prevRp) ? prevRp : state.subjects[0].id;
+      onLecParentChange();
+      onRevParentChange();
+      renderShiftPreview();
+    }
+
+    function getSelectedLeaf(prefix) {
+      const p = state.subjects.find(x => x.id === document.getElementById(`${prefix}ParentSel`).value) || state.subjects[0];
+      if (p.subTypes && p.subTypes.length > 0) {
+        const stId = document.getElementById(`${prefix}SubTypeSel`).value;
+        return { ...(p.subTypes.find(s => s.id === stId) || p.subTypes[0]), parentId: p.id };
+      }
+      return { ...p, parentId: p.id };
+    }
+
+    function onLecParentChange() {
+      const p = state.subjects.find(x => x.id === document.getElementById('lecParentSel').value) || state.subjects[0];
+      const stSel = document.getElementById('lecSubTypeSel');
+      if (p.subTypes && p.subTypes.length > 0) {
+        stSel.classList.remove('hidden');
+        stSel.innerHTML = p.subTypes.map(s => `<option value="${s.id}">${s.name} (${s.newPts})</option>`).join('');
+      } else { stSel.classList.add('hidden'); }
+      onLecSubTypeChange();
+    }
+
+    function onLecSubTypeChange() {
+      const leaf = getSelectedLeaf('lec');
+      const uSel = document.getElementById('lecUnitSel');
+      const units = state.vault[leaf.id] || [];
+      if (!leaf.useUnits || units.length === 0) { uSel.classList.add('hidden'); }
+      else {
+        uSel.classList.remove('hidden');
+        uSel.innerHTML = units.map(u => `<option value="${u.id}">${u.completed ? '✅ ' : ''}${u.name}</option>`).join('');
+        const act = units.find(u => !u.completed) || units[0];
+        if (act) uSel.value = act.id;
+      }
+      onLecUnitChange();
+    }
+
+    function onLecUnitChange() {
+      const leaf = getSelectedLeaf('lec');
+      const units = state.vault[leaf.id] || [];
+      const u = leaf.useUnits ? (units.find(x => x.id === document.getElementById('lecUnitSel').value) || units[0]) : units[0];
+      const sSel = document.getElementById('lecSlotSel');
+      if (!u) { sSel.innerHTML = '<option value="1">Lec 1</option>'; return; }
+      sSel.innerHTML = u.lectures.map(l => `<option value="${l.num}">Lec ${l.num} ${l.progress >= 1 ? '✅' : l.progress > 0 ? `(${l.progress})` : ''}</option>`).join('');
+      const next = u.lectures.find(l => l.progress < 1);
+      if (next) sSel.value = next.num;
+    }
+
+    function onRevParentChange() {
+      const p = state.subjects.find(x => x.id === document.getElementById('revParentSel').value) || state.subjects[0];
+      const stSel = document.getElementById('revSubTypeSel');
+      if (p.subTypes && p.subTypes.length > 0) {
+        stSel.classList.remove('hidden');
+        stSel.innerHTML = p.subTypes.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      } else { stSel.classList.add('hidden'); }
+      onRevSubTypeChange();
+    }
+
+    function onRevSubTypeChange() {
+      const leaf = getSelectedLeaf('rev');
+      const uSel = document.getElementById('revUnitSel');
+      const units = state.vault[leaf.id] || [];
+      if (!leaf.useUnits || units.length === 0) { uSel.classList.add('hidden'); }
+      else {
+        uSel.classList.remove('hidden');
+        uSel.innerHTML = units.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+      }
+      onRevUnitChange();
+    }
+
+    function onRevUnitChange() {
+      const leaf = getSelectedLeaf('rev');
+      const units = state.vault[leaf.id] || [];
+      const u = leaf.useUnits ? (units.find(x => x.id === document.getElementById('revUnitSel').value) || units[0]) : units[0];
+      const sSel = document.getElementById('revSlotSel');
+      if (!u) { sSel.innerHTML = '<option value="1">Lec 1</option>'; updateRevPtsLabel(); return; }
+      const startedOnly = document.getElementById('revStartedOnly').checked;
+      const list = startedOnly ? u.lectures.filter(l => l.progress > 0) : u.lectures;
+      const final = list.length ? list : u.lectures;
+      sSel.innerHTML = final.map(l => `<option value="${l.num}">Lec ${l.num} (${l.revisions.length} revs)</option>`).join('');
+      autoSelectRevPass();
+    }
+
+    function autoSelectRevPass() {
+      const leaf = getSelectedLeaf('rev');
+      const units = state.vault[leaf.id] || [];
+      const u = leaf.useUnits ? (units.find(x => x.id === document.getElementById('revUnitSel').value) || units[0]) : units[0];
+      const num = parseInt(document.getElementById('revSlotSel').value) || 1;
+      const lec = u?.lectures.find(l => l.num === num);
+      document.getElementById('revPassSel').value = String(Math.min(4, (lec?.revisions.length || 0) + 1));
+      updateRevPtsLabel();
+    }
+
+    function updateRevPtsLabel() {
+      const leaf = getSelectedLeaf('rev');
+      const pass = parseInt(document.getElementById('revPassSel').value) || 1;
+      const pts = pass === 1 ? leaf.r1 : pass === 2 ? leaf.r2 : pass === 3 ? leaf.r3 : leaf.r3p;
+      document.getElementById('revPtsPreview').textContent = `+${pts.toFixed(2)} pts`;
+    }
+
+    function toggleLecBulk() {
+      const b = document.getElementById('lecBulkCheck').checked;
+      document.getElementById('lecSlotSel').classList.toggle('hidden', b);
+    }
+    function setLecVal(v) { document.getElementById('lecAmtInput').value = v; }
+
+    function queueLecture() {
+      const leaf = getSelectedLeaf('lec');
+      const isBulk = document.getElementById('lecBulkCheck').checked;
+      const count = parseFloat(document.getElementById('lecAmtInput').value) || 0;
+      if (count <= 0) return;
+      const unitId = leaf.useUnits ? document.getElementById('lecUnitSel').value : (state.vault[leaf.id]?.[0]?.id || null);
+      const lecNum = isBulk ? null : parseInt(document.getElementById('lecSlotSel').value);
+      const pts = Number((count * leaf.newPts).toFixed(2));
+      shiftQueue.push({ type: 'lec', parentId: leaf.parentId, leafId: leaf.id, unitId, lecNum, count, pts, label: isBulk ? `${count} ${leaf.name}` : `${leaf.name} Lec ${lecNum} (${count})` });
+      renderShiftPreview();
+    }
+
+    function queueRevision() {
+      const leaf = getSelectedLeaf('rev');
+      const unitId = leaf.useUnits ? document.getElementById('revUnitSel').value : (state.vault[leaf.id]?.[0]?.id || null);
+      const lecNum = parseInt(document.getElementById('revSlotSel').value) || 1;
+      const pass = parseInt(document.getElementById('revPassSel').value) || 1;
+      const pts = pass === 1 ? leaf.r1 : pass === 2 ? leaf.r2 : pass === 3 ? leaf.r3 : leaf.r3p;
+      shiftQueue.push({ type: 'rev', parentId: leaf.parentId, leafId: leaf.id, unitId, lecNum, pass, pts, label: `${leaf.name} Lec ${lecNum} (R${pass})` });
+      renderShiftPreview();
+    }
+
+    function renderShiftPreview() {
+      const ssHrs = parseFloat(document.getElementById('logSsHrs').value) || 0;
+      const ssPts = Number((ssHrs * state.ssRate).toFixed(2));
+      const lecPts = Number(shiftQueue.filter(i => i.type === 'lec').reduce((s, i) => s + i.pts, 0).toFixed(2));
+      const revPts = Number(shiftQueue.filter(i => i.type === 'rev').reduce((s, i) => s + i.pts, 0).toFixed(2));
+      const tot = Number((lecPts + revPts + ssPts).toFixed(2));
+      const pct = Number(((lecPts / getTotalsMeta().netCeiling) * 100).toFixed(2));
+
+      document.getElementById('shiftQueueBox').innerHTML = shiftQueue.map((it, idx) => `
+        <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-obsidian border border-gold/20 text-xs">
+          <span class="${it.type === 'lec' ? 'text-goldBright' : 'text-silverBright'} font-semibold">${it.type === 'lec' ? '📚' : '🔁'} ${it.label}</span>
+          <div class="flex items-center gap-2 num"><span>+${it.pts.toFixed(2)}</span><button onclick="shiftQueue.splice(${idx},1);renderShiftPreview()" class="text-rose-400 font-bold">✕</button></div>
+        </div>
+      `).join('');
+      document.getElementById('shiftPreviewSub').textContent = `Net Lec: +${lecPts.toFixed(2)} (+${pct.toFixed(2)}%) · Rev+SS: +${(revPts + ssPts).toFixed(2)}`;
+      document.getElementById('shiftPreviewTot').textContent = `+${tot.toFixed(2)} pts`;
+    }
+
+    function saveDailyShift() {
+      const who = document.getElementById('logComp').value;
+      const dayNum = parseInt(document.getElementById('logDay').value);
+      if (!dayNum || dayNum < 1) return showToast('⚠️ Enter a valid Day #', 'rose');
+
+      const prevSnap = computeSnapshotAtDay(getLatestDay());
+      const ssHrs = parseFloat(document.getElementById('logSsHrs').value) || 0;
+      const ssPts = Number((ssHrs * state.ssRate).toFixed(2));
+      const lecPts = Number(shiftQueue.filter(i => i.type === 'lec').reduce((s, i) => s + i.pts, 0).toFixed(2));
+      const revPts = Number(shiftQueue.filter(i => i.type === 'rev').reduce((s, i) => s + i.pts, 0).toFixed(2));
+      const dayTot = Number((lecPts + revPts + ssPts).toFixed(2));
+      const note = document.getElementById('logNote').value.trim() || shiftQueue.map(i => i.label).join(' + ') || (ssHrs ? `${ssHrs}h SS` : 'Rest Day');
+
+      // Update vault for Team C
+      if (who === 'C') {
+        shiftQueue.forEach(it => {
+          const u = (state.vault[it.leafId] || []).find(x => x.id === it.unitId) || (state.vault[it.leafId] || [])[0];
+          if (!u || !it.lecNum) return;
+          const l = u.lectures.find(x => x.num === it.lecNum);
+          if (!l) return;
+          if (it.type === 'lec') l.progress = Number(Math.min(1, l.progress + it.count).toFixed(2));
+          if (it.type === 'rev') l.revisions.push({ pass: it.pass, day: dayNum, pts: it.pts });
+        });
+      }
+
+      // If logging >0 points for a frozen player, automatically unfreeze them
+      if (dayTot > 0 && state.awayFreeze[who]) state.awayFreeze[who] = false;
+
+      let row = state.ledger.find(r => r.day === dayNum);
+      if (!row) {
+        row = {
+          day: dayNum,
+          C: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: !!state.awayFreeze.C, items: [], note: '' },
+          A: { lec: 0, rev: 0, ss: 0, ssHrs: 0, frozen: !!state.awayFreeze.A, items: [], note: '' }
+        };
+        state.ledger.push(row);
+      }
+      row[who] = { lec: lecPts, rev: revPts, ss: ssPts, ssHrs, frozen: dayTot === 0 && !!state.awayFreeze[who], items: [...shiftQueue], note };
+
+      shiftQueue = [];
+      document.getElementById('logSsHrs').value = 0;
+      document.getElementById('logNote').value = '';
+      saveState();
+
+      // Check Record Breakers
+      const newSnap = computeSnapshotAtDay(getLatestDay());
+      if (who === 'C' && dayTot > prevSnap.C.careerHigh.pts) {
+        const msg = `🏆 NEW CAREER HIGH! Day ${dayNum}: ${dayTot.toFixed(2)} pts!`;
+        state.hofFeed.unshift({ id: 'h-' + Date.now(), day: dayNum, msg });
+        saveState(); showToast(msg, 'gold', 5000);
+      }
+      renderAll();
+      showToast(`💾 Saved Day ${dayNum} (Team ${who}): +${dayTot.toFixed(2)} pts`, 'emerald');
+    }
+
+    // --- MASTER LEDGER ---
+    function renderMasterLedger() {
+      const q = (document.getElementById('ledgerSearch').value || '').toLowerCase();
+      const rows = [...state.ledger].sort((a, b) => b.day - a.day).filter(r => !q || (`d${r.day} ${r.C.note} ${r.A.note}`).toLowerCase().includes(q));
+      document.getElementById('masterLedgerBody').innerHTML = rows.map(r => {
+        const cT = Number((r.C.lec + r.C.rev + r.C.ss).toFixed(2));
+        const aT = Number((r.A.lec + r.A.rev + r.A.ss).toFixed(2));
+        return `
+          <tr class="hover:bg-obsidian/60">
+            <td class="py-2 px-2 font-bold text-goldBright num">D${r.day}</td>
+            <td class="py-2 px-2"><div class="num text-slate-200">${r.C.lec.toFixed(2)} / ${r.C.rev.toFixed(2)} / ${r.C.ss.toFixed(2)} ${r.C.frozen ? '❄️' : ''}</div><div class="text-[10px] text-slate-500">${r.C.note || ''}</div></td>
+            <td class="py-2 px-2 text-right font-bold num text-white">${cT.toFixed(2)}</td>
+            <td class="py-2 px-2"><div class="num text-slate-300">${r.A.lec.toFixed(2)} / ${r.A.rev.toFixed(2)} / ${r.A.ss.toFixed(2)} ${r.A.frozen ? '❄️' : ''}</div><div class="text-[10px] text-slate-500">${r.A.note || ''}</div></td>
+            <td class="py-2 px-2 text-right font-bold num text-silverBright">${aT.toFixed(2)}</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap">
+              <button onclick="openEditDayModal(${r.day})" class="text-goldBright hover:underline font-bold mr-2">Edit</button>
+              <button onclick="requestConfirm('deleteDay', ${r.day})" class="text-rose-400 hover:underline font-bold">Del</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function openEditDayModal(dayNum) {
+      const r = state.ledger.find(x => x.day === dayNum); if (!r) return;
+      editingDayNum = dayNum;
+      document.getElementById('editDayTitle').textContent = `EDIT DAY ${dayNum}`;
+      document.getElementById('edCLec').value = r.C.lec; document.getElementById('edCRev').value = r.C.rev; document.getElementById('edCSs').value = r.C.ss; document.getElementById('edCNote').value = r.C.note || ''; document.getElementById('edCFrozen').checked = !!r.C.frozen;
+      document.getElementById('edALec').value = r.A.lec; document.getElementById('edARev').value = r.A.rev; document.getElementById('edASs').value = r.A.ss; document.getElementById('edANote').value = r.A.note || ''; document.getElementById('edAFrozen').checked = !!r.A.frozen;
+      openModal('editDayModal');
+    }
+
+    function saveEditDayModal() {
+      const r = state.ledger.find(x => x.day === editingDayNum); if (!r) return;
+      r.C.lec = parseFloat(document.getElementById('edCLec').value) || 0; r.C.rev = parseFloat(document.getElementById('edCRev').value) || 0; r.C.ss = parseFloat(document.getElementById('edCSs').value) || 0; r.C.note = document.getElementById('edCNote').value.trim(); r.C.frozen = document.getElementById('edCFrozen').checked;
+      r.A.lec = parseFloat(document.getElementById('edALec').value) || 0; r.A.rev = parseFloat(document.getElementById('edARev').value) || 0; r.A.ss = parseFloat(document.getElementById('edASs').value) || 0; r.A.note = document.getElementById('edANote').value.trim(); r.A.frozen = document.getElementById('edAFrozen').checked;
+      closeModal('editDayModal'); saveState(); renderAll(); showToast(`✏️ Updated Day ${editingDayNum}`, 'gold');
+    }
+
+    // --- SETTINGS & RULEBOOK ---
+    function renderSettingsTab() {
+      document.getElementById('setSsRate').value = state.ssRate;
+      const meta = getTotalsMeta();
+      document.getElementById('settingsGrandTotals').innerHTML = `
+        <div><div class="text-[10px] text-slate-400">Lectures</div><div class="font-bold text-white">${meta.totalLecs.toLocaleString()}</div></div>
+        <div><div class="text-[10px] text-slate-400">Net Ceiling</div><div class="font-bold text-goldBright">${meta.netCeiling.toFixed(2)}</div></div>
+        <div><div class="text-[10px] text-slate-400">1st Rev</div><div class="font-bold text-silverBright">${meta.r1Tot.toFixed(2)}</div></div>
+        <div><div class="text-[10px] text-slate-400">2nd Rev</div><div class="font-bold text-silverBright">${meta.r2Tot.toFixed(2)}</div></div>
+        <div><div class="text-[10px] text-slate-400">3rd Rev</div><div class="font-bold text-silverBright">${meta.r3Tot.toFixed(2)}</div></div>
+        <div><div class="text-[10px] text-slate-400">Lec+3Rev</div><div class="font-bold text-emerald-400">${meta.lec3Rev.toFixed(2)}</div></div>
+      `;
+
+      document.getElementById('settingsSubjectEditor').innerHTML = state.subjects.map((p, pi) => {
+        const hasSubs = p.subTypes && p.subTypes.length > 0;
+        const rowInputs = (obj, prefix) => `
+          <input data-k="${prefix}-name" type="text" value="${obj.name}" class="w-28 bg-obsidian border border-gold/25 rounded px-2 py-1 text-xs font-bold text-white" />
+          <input data-k="${prefix}-lecs" type="number" value="${obj.totalLecs}" class="w-14 bg-obsidian border border-gold/25 rounded px-1.5 py-1 text-xs num text-white" title="Lecs" />
+          <input data-k="${prefix}-new" type="number" step="0.01" value="${obj.newPts}" class="w-14 bg-obsidian border border-gold/25 rounded px-1.5 py-1 text-xs num text-white" title="New" />
+          <input data-k="${prefix}-r1" type="number" step="0.01" value="${obj.r1}" class="w-14 bg-obsidian border border-gold/25 rounded px-1.5 py-1 text-xs num text-white" title="1st Rev" />
+          <input data-k="${prefix}-r2" type="number" step="0.01" value="${obj.r2}" class="w-14 bg-obsidian border border-gold/25 rounded px-1.5 py-1 text-xs num text-white" title="2nd Rev" />
+          <input data-k="${prefix}-r3" type="number" step="0.01" value="${obj.r3}" class="w-14 bg-obsidian border border-gold/25 rounded px-1.5 py-1 text-xs num text-white" title="3rd Rev" />
+          <input data-k="${prefix}-r3p" type="number" step="0.01" value="${obj.r3p}" class="w-14 bg-obsidian border border-gold/25 rounded px-1.5 py-1 text-xs num text-white" title="3+ Rev" />
+          <label class="text-[10px] text-slate-400 flex items-center gap-1"><input data-k="${prefix}-u" type="checkbox" ${obj.useUnits ? 'checked' : ''} class="accent-amber-500" />Units</label>
+        `;
+        return `
+          <div class="p-2.5 rounded-lg bg-obsidian/70 border border-gold/20 space-y-2 min-w-[660px]">
+            <div class="flex items-center gap-2">
+              ${hasSubs
+                ? `<input data-k="p${pi}-name" type="text" value="${p.name}" class="w-32 bg-obsidian border border-gold/40 rounded px-2 py-1 text-xs font-bold text-goldBright" /><span class="text-[10px] text-slate-400">Parent (${p.subTypes.length} sub-types)</span>`
+                : rowInputs(p, `p${pi}`)}
+              <button onclick="addSubType(${pi})" class="ml-auto px-2 py-1 rounded bg-surface border border-gold/30 text-[10px] font-bold text-goldBright hover:border-gold">+ Add Sub-Type</button>
+              ${state.subjects.length > 1 ? `<button onclick="removeParentSubject(${pi})" class="text-rose-400 text-xs font-bold px-1">✕</button>` : ''}
+            </div>
+            ${hasSubs ? `<div class="pl-5 space-y-1.5 border-l border-gold/25">${p.subTypes.map((st, si) => `
+              <div class="flex items-center gap-2">
+                <span class="text-gold/60 text-xs">↳</span>
+                ${rowInputs(st, `p${pi}-s${si}`)}
+                <button onclick="removeSubType(${pi},${si})" class="ml-auto text-rose-400 text-xs font-bold px-1">✕</button>
+              </div>`).join('')}</div>` : ''}
+          </div>`;
+      }).join('');
+
+      document.getElementById('settingsRulesList').innerHTML = state.rules.map((r, i) => `
+        <div class="flex items-center justify-between p-2 rounded bg-obsidian border border-gold/15">
+          <span>${i + 1}. ${r}</span>
+          <button onclick="state.rules.splice(${i},1);saveState();renderSettingsTab()" class="text-rose-400 font-bold px-1">✕</button>
+        </div>`).join('');
+
+      // Checkpoint status
+      const cpRaw = localStorage.getItem(CHECKPOINT_KEY);
+      if (cpRaw) {
+        try {
+          const cp = JSON.parse(cpRaw);
+          document.getElementById('checkpointNameInput').value = cp.label || 'Day 20 Checkpoint';
+          document.getElementById('checkpointInfoText').textContent = `Saved Checkpoint: "${cp.label}" (${new Date(cp.savedAt).toLocaleString()})`;
+        } catch {}
+      } else {
+        document.getElementById('checkpointNameInput').value = 'Day 20 Checkpoint';
+        document.getElementById('checkpointInfoText').textContent = 'No custom checkpoint saved yet (will default to original Day 20).';
+      }
+    }
+
+    function addParentSubject() {
+      const id = 'sub_' + Date.now();
+      state.subjects.push({ id, name: 'New Subject', totalLecs: 50, newPts: 1.50, r1: 0.95, r2: 0.64, r3: 0.40, r3p: 0.20, useUnits: true, subTypes: [] });
+      state.vault[id] = [{ id: 'u-' + Date.now(), name: 'Unit 1', completed: false, lectures: makeLecs(10, 0) }];
+      saveState(); renderAll();
+    }
+    function removeParentSubject(pi) { state.subjects.splice(pi, 1); saveState(); renderAll(); }
+    function addSubType(pi) {
+      const p = state.subjects[pi];
+      const id = 'st_' + Date.now();
+      if (!p.subTypes) p.subTypes = [];
+      p.subTypes.push({ id, name: 'New Sub-Type', totalLecs: 30, newPts: p.newPts || 1.50, r1: p.r1 || 0.95, r2: p.r2 || 0.64, r3: p.r3 || 0.40, r3p: p.r3p || 0.20, useUnits: true });
+      state.vault[id] = [{ id: 'u-' + Date.now(), name: 'Unit 1', completed: false, lectures: makeLecs(10, 0) }];
+      saveState(); renderAll();
+    }
+    function removeSubType(pi, si) { state.subjects[pi].subTypes.splice(si, 1); saveState(); renderAll(); }
+
+    function saveRulebookSettings() {
+      state.ssRate = parseFloat(document.getElementById('setSsRate').value) || 1.17;
+      const getV = (k) => document.querySelector(`[data-k="${k}"]`);
+      state.subjects.forEach((p, pi) => {
+        const pn = getV(`p${pi}-name`); if (pn) p.name = pn.value.trim() || p.name;
+        if (p.subTypes && p.subTypes.length > 0) {
+          p.subTypes.forEach((st, si) => {
+            st.name = getV(`p${pi}-s${si}-name`)?.value.trim() || st.name;
+            st.totalLecs = parseInt(getV(`p${pi}-s${si}-lecs`)?.value) || st.totalLecs;
+            st.newPts = parseFloat(getV(`p${pi}-s${si}-new`)?.value) || st.newPts;
+            st.r1 = parseFloat(getV(`p${pi}-s${si}-r1`)?.value) || st.r1;
+            st.r2 = parseFloat(getV(`p${pi}-s${si}-r2`)?.value) || st.r2;
+            st.r3 = parseFloat(getV(`p${pi}-s${si}-r3`)?.value) || st.r3;
+            st.r3p = parseFloat(getV(`p${pi}-s${si}-r3p`)?.value) || st.r3p;
+            st.useUnits = !!getV(`p${pi}-s${si}-u`)?.checked;
+          });
+        } else {
+          p.totalLecs = parseInt(getV(`p${pi}-lecs`)?.value) || p.totalLecs;
+          p.newPts = parseFloat(getV(`p${pi}-new`)?.value) || p.newPts;
+          p.r1 = parseFloat(getV(`p${pi}-r1`)?.value) || p.r1;
+          p.r2 = parseFloat(getV(`p${pi}-r2`)?.value) || p.r2;
+          p.r3 = parseFloat(getV(`p${pi}-r3`)?.value) || p.r3;
+          p.r3p = parseFloat(getV(`p${pi}-r3p`)?.value) || p.r3p;
+          p.useUnits = !!getV(`p${pi}-u`)?.checked;
+        }
+      });
+      saveState(); renderAll(); showToast('⚙️ Rulebook saved & recalculated!', 'gold');
+    }
+
+    function addRule() {
+      const v = document.getElementById('newRuleTxt').value.trim(); if (!v) return;
+      state.rules.push(v); document.getElementById('newRuleTxt').value = '';
+      saveState(); renderSettingsTab();
+    }
+
+    function saveCustomCheckpoint() {
+      const label = document.getElementById('checkpointNameInput').value.trim() || `Day ${getLatestDay()} Checkpoint`;
+      localStorage.setItem(CHECKPOINT_KEY, JSON.stringify({ label, savedAt: new Date().toISOString(), snapshot: state }));
+      renderSettingsTab(); showToast(`📌 Saved checkpoint "${label}"!`, 'gold');
+    }
+
+    // --- BACKUP & SYNC ---
+    function buildGeminiDigest(cur) {
+      const last7 = cur.C.dailySeries.slice(-7).map(x => `D${x.day}: C +${x.tot.toFixed(2)} | A +${(cur.A.dailySeries.find(y => y.day === x.day)?.tot || 0).toFixed(2)}`).join('\n');
+      const openBets = state.bets.filter(b => b.status === 'active').map(b => `- ${b.title} (C: ${b.cPick} @${b.cOdds}x | A: ${b.aPick} @${b.aOdds}x)`).join('\n');
+      return `🎙️ BOOTH COMMAND CENTER v2.1 — DAY ${cur.day} DIGEST
+Team C: ${cur.C.total.toFixed(2)} Total | ${cur.C.net.toFixed(2)} Net (${cur.C.pct.toFixed(2)}%) | Rev+SS: ${cur.C.revSs.toFixed(2)} | Avg: ${cur.C.dailyAvg} (Act ${cur.C.activeAvg}) | 7D: ${cur.C.avg7} | Streak: ${cur.C.curStreak}d | Freeze: ${state.awayFreeze.C ? 'ON' : 'OFF'}
+Team A: ${cur.A.total.toFixed(2)} Total | ${cur.A.net.toFixed(2)} Net (${cur.A.pct.toFixed(2)}%) | Avg: ${cur.A.dailyAvg} (Act ${cur.A.activeAvg}) | 7D: ${cur.A.avg7} | Freeze: ${state.awayFreeze.A ? 'ON' : 'OFF'}
+Gap: C ${cur.scoreGapC >= 0 ? '+' : ''}${cur.scoreGapC.toFixed(2)} Total | ${cur.netGapC >= 0 ? '+' : ''}${cur.netGapC.toFixed(2)} Net | ${cur.pctGapC >= 0 ? '+' : ''}${cur.pctGapC.toFixed(2)}% | Cushion: ${cur.leadCushionC}d | H2H: ${cur.C.h2hWins}–${cur.A.h2hWins}
+Recent 7D:\n${last7}
+Open Bets:\n${openBets || 'None'}`;
+    }
+
+    function renderBackupTab(cur) {
+      document.getElementById('geminiDigestPreview').textContent = buildGeminiDigest(cur);
+    }
+
+    function syncToGemini() {
+      const txt = buildGeminiDigest(computeSnapshotAtDay(getLatestDay()));
+      const ta = document.createElement('textarea');
+      ta.value = txt; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('⚡ Booth Digest copied! Paste directly into Gemini chat.', 'gold'); }
+      catch { showToast('⚠️ Copy failed — copy from Backup & Sync tab.', 'rose'); }
+      document.body.removeChild(ta);
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `booth-command-v2.1-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click(); URL.revokeObjectURL(url);
+      showToast('⬇️ Exported .JSON backup!', 'gold');
+    }
+
+    function importJSONFile(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => applyImportedJSON(ev.target.result);
+      r.readAsText(f); e.target.value = '';
+    }
+    function importJSONText() { applyImportedJSON(document.getElementById('pasteJsonArea').value); }
+    function applyImportedJSON(raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.ledger) throw new Error('Invalid');
+        state = migrateIfNeeded(parsed);
+        saveState(); renderAll(); showToast('⬆️ Backup imported successfully!', 'emerald');
+      } catch { showToast('❌ Invalid JSON format.', 'rose'); }
+    }
+
+    // ==================== MODALS, FREEZE, NAVIGATION & TOAST ====================
+    function toggleAwayPopover() { document.getElementById('awayPopover').classList.toggle('hidden'); }
+    function togglePlayerFreeze(who, val) { state.awayFreeze[who] = val; saveState(); renderAll(); showToast(`❄️ Team ${who} Away Freeze ${val ? 'ON' : 'OFF'}`, 'gold'); }
+    function toggleShowActiveFrac(val) { state.showActiveFracInline = val; saveState(); renderAll(); }
+
+    function openStatusTagModal(who) {
+      editingTagPlayer = who;
+      document.getElementById('statusTagModalTitle').textContent = `TEAM ${who} CUSTOM STATUS TAG`;
+      document.getElementById('statusTagInput').value = state.customTags[who] || '';
+      openModal('statusTagModal');
+    }
+    function saveStatusTag() {
+      state.customTags[editingTagPlayer] = document.getElementById('statusTagInput').value.trim();
+      closeModal('statusTagModal'); saveState(); renderAll();
+    }
+
+    function requestConfirm(action, arg = null) {
+      pendingConfirmAction = action; pendingConfirmArg = arg;
+      const t = document.getElementById('confirmTitle'), m = document.getElementById('confirmMsg');
+      if (action === 'deleteDay') { t.textContent = `DELETE DAY ${arg}?`; m.textContent = `This will permanently remove Day ${arg} from the Master Ledger.`; }
+      else if (action === 'restoreCheckpoint') { t.textContent = 'RESTORE SAVED CHECKPOINT?'; m.textContent = 'This will overwrite your current state with your saved custom checkpoint.'; }
+      else if (action === 'factoryReset') { t.textContent = 'FACTORY RESET TO DAY 20?'; m.textContent = 'This will wipe all changes and restore the original Day 20 standings and rulebook.'; }
+      openModal('confirmModal');
+    }
+
+    function executeConfirm() {
+      if (pendingConfirmAction === 'deleteDay') {
+        state.ledger = state.ledger.filter(r => r.day !== pendingConfirmArg);
+        showToast(`🗑️ Deleted Day ${pendingConfirmArg}`, 'rose');
+      } else if (pendingConfirmAction === 'restoreCheckpoint') {
+        const cpRaw = localStorage.getItem(CHECKPOINT_KEY);
+        state = cpRaw ? migrateIfNeeded(JSON.parse(cpRaw).snapshot) : createDefaultState();
+        showToast('↺ Checkpoint restored!', 'gold');
+      } else if (pendingConfirmAction === 'factoryReset') {
+        state = createDefaultState();
+        showToast('🧨 Factory reset to Day 20 complete!', 'rose');
+      }
+      closeModal('confirmModal'); saveState(); renderAll();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.main-tab').forEach(b => b.classList.toggle('nav-active', b.dataset.tab === tab));
+      document.getElementById('awayPopover').classList.add('hidden');
+      if (tab === 'stats') renderStatsTab(computeSnapshotAtDay(getLatestDay()));
+    }
+
+    function openModal(id) { const el = document.getElementById(id); el.classList.remove('hidden'); el.classList.add('flex'); }
+    function closeModal(id) { const el = document.getElementById(id); el.classList.add('hidden'); el.classList.remove('flex'); }
+
+    function showToast(msg, tone = 'gold', dur = 3200) {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      const bdr = tone === 'rose' ? 'border-rose-500/60' : tone === 'emerald' ? 'border-emerald-500/60' : 'border-gold/60';
+      el.className = `toast-enter pointer-events-auto px-3.5 py-2.5 rounded-xl bg-surface/95 border ${bdr} text-xs font-semibold text-white shadow-2xl`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), dur);
+    }
+
+    // Close Away Popover when clicking outside
+    document.addEventListener('click', (e) => {
+      const pop = document.getElementById('awayPopover');
+      const btn = document.getElementById('awayFreezeBtn');
+      if (!pop.contains(e.target) && !btn.contains(e.target)) pop.classList.add('hidden');
+    });
+
+    // ==================== INIT ====================
+    saveState();
+    renderAll();
+  </script>
+</body>
+</html>
